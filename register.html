@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ثبت‌نام — Zenithx</title>
+  <meta name="description" content="ساخت حساب کاربری جدید در فروشگاه Zenithx.">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b4a5a'/%3E%3Cpath d='M7.5 10h17l-1.4 14.2a2.2 2.2 0 0 1-2.2 2H11.1a2.2 2.2 0 0 1-2.2-2zM12 10V9a4 4 0 0 1 8 0v1' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script src="/assets/js/theme-init.js" type="e3f23dccd606da2aed51d69f-text/javascript"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+  <link rel="stylesheet" href="/assets/css/auth.css">
+</head>
+<body data-page="register">
+  <noscript><div class="noscript">برای استفاده از فروشگاه، جاوااسکریپت مرورگر را فعال کنید.</div></noscript>
+  <a class="skip-link" href="#main">پرش به محتوای اصلی</a>
+  <div id="site-header"><div class="header-placeholder"></div></div>
+
+  <main id="main" tabindex="-1">
+    <div class="container">
+      <div class="auth-wrap">
+        <div class="auth-side">
+          <h2>حساب کاربری بسازید</h2>
+          <p>ثبت‌نام رایگان است و چند ثانیه بیشتر زمان نمی‌برد.</p>
+          <ul>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-clipboard-list"/></svg>تاریخچه و وضعیت سفارش‌ها</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg>ذخیره آدرس برای خریدهای بعدی</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>ورود امن با کد یک‌بارمصرف (بدون رمز عبور)</li>
+          </ul>
+        </div>
+        <div class="auth-form" id="otp-box" data-mode="register">
+          <h1>ثبت‌نام</h1>
+          <p class="lead" id="otp-lead">فقط شماره موبایل لازم است. کد تأیید برایتان پیامک می‌شود و بقیه اطلاعات را بعداً کامل می‌کنید.</p>
+          <div class="form-error" data-form-error role="alert" tabindex="-1" hidden></div>
+
+          <form id="otp-step-id" novalidate>
+            <div class="field"><label for="o-id">شماره موبایل</label><input class="input input-ltr" id="o-id" name="identifier" autocomplete="username" inputmode="tel" maxlength="254" required aria-describedby="e-oid" placeholder="09123456789"><p class="field-error" id="e-oid" data-error-for="identifier"></p></div>
+            <button class="btn btn-primary btn-lg btn-block" type="submit" id="otp-send">دریافت کد تأیید</button>
+          </form>
+
+          <form id="otp-step-code" novalidate hidden>
+            <p class="lead" id="otp-sent-to"></p>
+            <div class="field"><label for="o-code">کد تأیید</label><input class="input input-ltr" id="o-code" name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="10" required aria-describedby="e-ocode"><p class="field-error" id="e-ocode" data-error-for="code"></p></div>
+            <button class="btn btn-primary btn-lg btn-block" type="submit" id="otp-verify">تأیید و ادامه</button>
+            <p class="auth-switch"><button class="btn btn-link" type="button" id="otp-resend" disabled>ارسال دوباره کد</button> · <button class="btn btn-link" type="button" id="otp-back">ویرایش شماره</button></p>
+          </form>
+
+          <form id="otp-step-name" novalidate hidden>
+            <p class="lead">فقط یک قدم دیگر: نام خود را وارد کنید. بقیه اطلاعات را بعداً در حساب کاربری تکمیل می‌کنید.</p>
+            <div class="field"><label for="o-name">نام و نام خانوادگی</label><input class="input" id="o-name" name="name" autocomplete="name" maxlength="60" aria-describedby="e-oname"><p class="field-error" id="e-oname" data-error-for="name"></p></div>
+            <button class="btn btn-primary btn-lg btn-block" type="submit" id="otp-name-save">ذخیره و ورود</button>
+            <p class="auth-switch"><button class="btn btn-link" type="button" id="otp-skip-name">بعداً تکمیل می‌کنم</button></p>
+          </form>
+          
+        </div>
+      </div>
+      <p class="auth-switch" style="text-align:center">قبلاً ثبت‌نام کرده‌اید؟ <a href="/login.html" id="to-login">ورود</a></p>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script defer src="/assets/js/icons.js" type="e3f23dccd606da2aed51d69f-text/javascript"></script>
+  <script defer src="/assets/js/api.js" type="e3f23dccd606da2aed51d69f-text/javascript"></script>
+  <script defer src="/assets/js/auth.js" type="e3f23dccd606da2aed51d69f-text/javascript"></script>
+  <script defer src="/assets/js/cart.js" type="e3f23dccd606da2aed51d69f-text/javascript"></script>
+  <script defer src="/assets/js/app.js" type="e3f23dccd606da2aed51d69f-text/javascript"></script>
+  <script defer src="/assets/js/otp-auth.js" type="e3f23dccd606da2aed51d69f-text/javascript"></script>
+<script src="/cdn-cgi/scripts/7d0fa10a/cloudflare-static/rocket-loader.min.js" data-cf-settings="e3f23dccd606da2aed51d69f-|49" defer></script></body>
+</html>

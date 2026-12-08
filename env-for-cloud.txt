@@ -1,0 +1,81 @@
+# ====== فایل تنظیمات برای هاست ابری (چابکان) ======
+# این فایل را در پوشه app روی هاست، کنار package.json، با نام دقیق  .env  (با نقطه اول، بدون .txt) قرار دهید.
+# فقط خط OWNER_INITIAL_PASSWORD را با رمز دلخواه خودتان عوض کنید.
+
+NODE_ENV=production
+HOST=0.0.0.0
+PORT=3000
+TRUST_PROXY=1
+
+# چون فعلاً با http://...:45892 (بدون HTTPS) باز می‌کنید، کوکی Secure باید خاموش باشد.
+# وقتی دامنه + HTTPS گرفتید این خط را حذف کنید.
+COOKIE_SECURE=false
+
+# رمز اولیه مدیر (ایمیل مدیر: owner@example.local). حداقل ۱۰ کاراکتر، شامل حرف انگلیسی و عدد.
+# مقدار زیر عمداً نامعتبر است تا اگر عوضش نکنید حسابی با رمز عمومی ساخته نشود.
+OWNER_INITIAL_PASSWORD=PUT-YOUR-OWN-PASSWORD-HERE
+# بعد از اولین ورود موفق، خط بالا را پاک کنید و سرویس را ری‌استارت کنید.
+
+# داده نمونه (۱۳ محصول) هنگام ساخت اولیه اضافه شود؟ برای فروشگاه واقعی false بگذارید.
+SEED_SAMPLE_DATA=true
+
+# پرداخت آزمایشی (فقط دمو): سفارش ثبت می‌شود ولی هیچ پولی دریافت نمی‌شود.
+# اگر نمی‌خواهید مشتری‌ها سفارش بدون پرداخت ثبت کنند این خط را پاک کنید (آن‌وقت ثبت سفارش ممکن نیست تا درگاه واقعی وصل شود).
+DEV_SIMULATED_PAYMENT=true
+
+SESSION_TTL_HOURS=48
+SESSION_IDLE_MINUTES=2880
+MAX_UPLOAD_MB=3
+
+# فقط اگر بعد از رفع بقیه موارد، ورود خطای ۴۰۳ (ORIGIN_DENIED) داد، آدرسی را که در مرورگر باز می‌کنید اینجا بنویسید:
+# PUBLIC_URL=http://services.irn8.chabokan.net:45892
+
+# ---- احراز هویت OTP (مرحله ۱) — مقدارها را فقط در تنظیمات هاست وارد کنید؛ هرگز در ZIP/گیت نگذارید ----
+# نشست ۴۸ ساعته پس از آخرین فعالیت (اگر این دو خط را دارید، حذفشان کنید یا مقدار بدهید: 48 و 2880)
+OTP_HMAC_SECRET=
+OTP_TTL_SECONDS=300
+OTP_LENGTH=6
+OTP_MAX_ATTEMPTS=5
+OTP_RESEND_COOLDOWN_SECONDS=60
+OTP_MAX_PER_TARGET_PER_HOUR=5
+OTP_MAX_PER_IP_PER_HOUR=30
+SESSION_ABSOLUTE_MAX_DAYS=30
+MELIPAYAMAK_OTP_URL=
+MELIPAYAMAK_API_TOKEN=
+SMTP_HOST=mail.chabookan.ir
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_REQUIRE_TLS=true
+SMTP_USER=info@zenithx.ir
+SMTP_PASSWORD=
+SMTP_FROM_EMAIL=info@zenithx.ir
+SMTP_FROM_NAME=Zenithx
+
+# ---- سامانه پرداخت (مرحله ۴) ----
+# کلید اصلی رمزنگاری اعتبارنامه درگاه‌ها (AES-256-GCM). فقط در تنظیمات هاست؛ با: openssl rand -base64 48
+# ⚠ اگر عوض شود، اعتبارنامه‌های ذخیره‌شده خوانا نیستند و باید دوباره از پنل وارد شوند. از آن نسخه پشتیبان امن نگه دارید.
+GATEWAY_ENCRYPTION_KEY=
+# آدرس عمومی سایت با https (آدرس بازگشت درگاه: {PUBLIC_URL}/api/payments/callback/<ref>)
+PUBLIC_URL=
+PAYMENT_EXPIRY_MINUTES=30
+GATEWAY_MAX_FEE_PERCENT=50
+# اعتبارنامه هر درگاه (مرچنت‌کد و ...) در «پنل مدیریت ← مدیریت درگاه‌های پرداخت» وارد می‌شود، نه در env.
+
+# ---- مرحله ۵: سئو و امنیت ----
+# کد تأیید مالکیت Search Console (متا تگ): فقط مقدار content (حروف/عدد/_/-، ۲۰ تا ۱۰۰ کاراکتر). خالی = غیرفعال
+GOOGLE_SITE_VERIFICATION=
+# یا روش فایل HTML: نام فایلی که گوگل می‌دهد، مثلاً google1234abcd5678efgh.html (محتوا خودکار ساخته می‌شود). خالی = غیرفعال
+GOOGLE_VERIFICATION_FILE=
+# سقف درخواست در دقیقه برای مسیرهای حساس (پیش‌نمایش سبد/کد تخفیف، پرداخت)
+SENSITIVE_ROUTE_LIMIT=60
+
+# ---- پیامک ملی‌پیامک ----
+# otp (پیش‌فرض/پیشنهادی وقتی «وب‌سرویس ← رمز یکبار مصرف» در کنسول فعال و متن/خط ذخیره شده): ملی‌پیامک خودش کد می‌سازد (POST …/api/send/otp/{token}، بدنه {"to":"09…"})
+# pattern: برنامه کد را می‌سازد و با پترن تأییدشده می‌فرستد (فقط اگر سرویس OTP را نمی‌توانید فعال کنید)
+MELIPAYAMAK_MODE=otp
+# شناسهٔ عددی (bodyId) پترنِ تأییدشده در پنل ملی‌پیامک؛ پترن باید یک متغیر (کد) داشته باشد
+MELIPAYAMAK_PATTERN_ID=
+# اختیاری (اگر مستندات پنل شما آدرس/بدنهٔ دیگری می‌گوید): آدرس پیش‌فرض https://console.melipayamak.com/api/send/shared/{token}
+# MELIPAYAMAK_PATTERN_URL=
+# بدنهٔ JSON با جایگزین‌های {bodyId} {to} {code}؛ پیش‌فرض: {"bodyId":{bodyId},"to":"{to}","args":["{code}"]}
+# MELIPAYAMAK_PATTERN_BODY=

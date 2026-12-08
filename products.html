@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>محصولات — فروشگاه نمونه</title>
+  <meta name="description" content="فهرست محصولات فروشگاه با فیلتر دسته‌بندی، قیمت و موجودی، جستجو و مرتب‌سازی.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b4a5a'/%3E%3Cpath d='M7.5 10h17l-1.4 14.2a2.2 2.2 0 0 1-2.2 2H11.1a2.2 2.2 0 0 1-2.2-2zM12 10V9a4 4 0 0 1 8 0v1' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script src="/assets/js/theme-init.js" type="3530086c63c3fd0be6cb9787-text/javascript"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+</head>
+<body data-page="products">
+  <noscript><div class="noscript">برای استفاده از فروشگاه، جاوااسکریپت مرورگر را فعال کنید.</div></noscript>
+  <a class="skip-link" href="#main">پرش به محتوای اصلی</a>
+  <div id="site-header"><div class="header-placeholder"></div></div>
+
+  <main id="main" tabindex="-1">
+    <div class="container">
+      <nav aria-label="مسیر صفحه"><ol class="breadcrumb" id="breadcrumb"><li><a href="/">خانه</a></li><li><span aria-current="page">محصولات</span></li></ol></nav>
+
+      <div class="page-head">
+        <div>
+          <h1 id="page-title" tabindex="-1">همه محصولات</h1>
+          <p id="result-count" aria-live="polite"></p>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-outline filters-toggle" id="filters-toggle" type="button" aria-expanded="false" aria-controls="filters">
+            <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>فیلترها <span class="badge badge-sale" id="filters-count" hidden></span>
+          </button>
+          <div class="field-inline">
+            <label class="sr-only" for="sort">مرتب‌سازی محصولات</label>
+            <select class="select" id="sort" name="sort">
+              <option value="newest">جدیدترین</option>
+              <option value="popular">پرفروش‌ترین</option>
+              <option value="price_asc">ارزان‌ترین</option>
+              <option value="price_desc">گران‌ترین</option>
+              <option value="discount">بیشترین تخفیف</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="chips" id="active-chips" role="group" aria-label="فیلترهای فعال"></div>
+
+      <div class="catalog">
+        <div class="filters-overlay" id="filters-overlay" hidden></div>
+        <aside class="filters" id="filters" aria-label="فیلتر محصولات">
+          <div class="filters-head">
+            <h2>فیلترها</h2>
+            <button class="btn btn-ghost btn-icon" type="button" id="filters-close" aria-label="بستن فیلترها"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+          </div>
+          <form id="filter-form" novalidate>
+            <fieldset class="filter-group">
+              <legend>دسته‌بندی</legend>
+              <div class="radio-list" id="filter-cats">
+                <label class="radio"><input type="radio" name="category" value="" checked><span>همه دسته‌ها</span></label>
+              </div>
+            </fieldset>
+            <fieldset class="filter-group">
+              <legend>قیمت نهایی (تومان)</legend>
+              <div class="price-range">
+                <div class="field"><label for="f-min" class="small muted">از</label><input class="input input-ltr" id="f-min" name="minPrice" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="۰" aria-describedby="price-err"></div>
+                <div class="field"><label for="f-max" class="small muted">تا</label><input class="input input-ltr" id="f-max" name="maxPrice" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="نامحدود" aria-describedby="price-err"></div>
+              </div>
+              <p class="field-error" id="price-err" role="alert"></p>
+              <button class="btn btn-outline btn-sm" type="submit">اعمال محدوده قیمت</button>
+            </fieldset>
+            <fieldset class="filter-group">
+              <legend>وضعیت</legend>
+              <label class="check"><input type="checkbox" name="inStock" value="1"><span>فقط کالاهای موجود</span></label>
+              <label class="check"><input type="checkbox" name="discounted" value="1"><span>فقط تخفیف‌دار</span></label>
+              <label class="check"><input type="checkbox" name="featured" value="1"><span>فقط محصولات ویژه</span></label>
+            </fieldset>
+            <div class="filters-actions">
+              <button class="btn btn-primary btn-block filters-apply" type="button" id="filters-apply">نمایش نتایج</button>
+              <button class="btn btn-ghost btn-block" type="button" id="filters-reset">حذف همه فیلترها</button>
+            </div>
+          </form>
+        </aside>
+
+        <section aria-label="نتایج محصولات">
+          <div class="product-grid" id="results" aria-busy="true"></div>
+          <nav class="pagination" id="pagination" aria-label="صفحه‌بندی"></nav>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script defer src="/assets/js/icons.js" type="3530086c63c3fd0be6cb9787-text/javascript"></script>
+  <script defer src="/assets/js/api.js" type="3530086c63c3fd0be6cb9787-text/javascript"></script>
+  <script defer src="/assets/js/auth.js" type="3530086c63c3fd0be6cb9787-text/javascript"></script>
+  <script defer src="/assets/js/cart.js" type="3530086c63c3fd0be6cb9787-text/javascript"></script>
+  <script defer src="/assets/js/app.js" type="3530086c63c3fd0be6cb9787-text/javascript"></script>
+  <script defer src="/assets/js/products.js" type="3530086c63c3fd0be6cb9787-text/javascript"></script>
+<script src="/cdn-cgi/scripts/7d0fa10a/cloudflare-static/rocket-loader.min.js" data-cf-settings="3530086c63c3fd0be6cb9787-|49" defer></script></body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "name": "persian-store",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zenithx.ir — فروشگاه اینترنتی فارسی (RTL) — Express + دیتابیس JSON",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "start": "node -e \"require('fs').rmSync('database/.server.lock',{force:true})\" && node scripts/setup.js && node server.js",
+    "dev": "node --watch server.js",
+    "backup": "node scripts/backup.js",
+    "reset-owner-password": "node scripts/reset-owner-password.js",
+    "selftest": "node scripts/selftest.js",
+    "migrate": "node scripts/migrate-001-auth.js",
+    "check-env": "node scripts/check-env.js",
+    "mail:test": "node scripts/mail-test.js",
+    "test:stage1": "node scripts/test-stage1.js",
+    "test:stage2": "node scripts/test-stage2.js",
+    "test:stage3": "node scripts/test-stage3.js",
+    "reconcile": "node scripts/reconcile-wallets.js",
+    "test:stage4": "node scripts/test-stage4.js",
+    "test:db": "node scripts/test-stage4-db.js",
+    "test:all": "node scripts/selftest.js && node scripts/test-stage1.js && node scripts/test-stage2.js && node scripts/test-stage3.js && node scripts/test-stage4.js && node scripts/test-stage4-db.js && node scripts/test-stage5.js && node scripts/test-stage6.js && node scripts/test-sms.js",
+    "test:stage5": "node scripts/test-stage5.js",
+    "bench:auth": "node scripts/bench-auth.js 2000 25",
+    "images:backfill": "node scripts/optimize-existing-images.js",
+    "test:stage6": "node scripts/test-stage6.js",
+    "test:sms": "node scripts/test-sms.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.0",
+    "express-rate-limit": "^7.4.0",
+    "helmet": "^7.1.0",
+    "multer": "^2.0.0",
+    "nodemailer": "^6.9.0"
+  },
+  "optionalDependencies": {
+    "sharp": "^0.35.4"
+  }
+}

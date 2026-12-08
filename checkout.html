@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تکمیل سفارش — فروشگاه نمونه</title>
+  <meta name="description" content="ثبت اطلاعات ارسال و پرداخت و نهایی‌کردن سفارش.">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b4a5a'/%3E%3Cpath d='M7.5 10h17l-1.4 14.2a2.2 2.2 0 0 1-2.2 2H11.1a2.2 2.2 0 0 1-2.2-2zM12 10V9a4 4 0 0 1 8 0v1' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script src="/assets/js/theme-init.js" type="284624f57c3df074cd825a98-text/javascript"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+</head>
+<body data-page="checkout" data-auth="required">
+  <noscript><div class="noscript">برای استفاده از فروشگاه، جاوااسکریپت مرورگر را فعال کنید.</div></noscript>
+  <a class="skip-link" href="#main">پرش به محتوای اصلی</a>
+  <div id="site-header"><div class="header-placeholder"></div></div>
+
+  <main id="main" tabindex="-1">
+    <div class="container section-tight">
+      <nav aria-label="مسیر صفحه"><ol class="breadcrumb"><li><a href="/">خانه</a></li><li><a href="/cart.html">سبد خرید</a></li><li><span aria-current="page">تکمیل سفارش</span></li></ol></nav>
+      <div class="page-head"><div><h1 id="co-title" tabindex="-1">تکمیل سفارش</h1></div></div>
+      <div id="co-state"><div class="state" role="status"><span class="spinner" aria-hidden="true"></span><p>در حال آماده‌سازی…</p></div></div>
+
+      <form id="co-form" class="checkout-layout" novalidate hidden>
+        <div class="stack">
+          <div class="form-error" data-form-error role="alert" tabindex="-1" hidden></div>
+          <div id="co-issues" aria-live="polite"></div>
+
+          <section class="form-section" aria-labelledby="h-addr">
+            <h2 id="h-addr"><span class="step" aria-hidden="true">۱</span>اطلاعات گیرنده و آدرس</h2>
+            <div class="form-grid">
+              <div class="field"><label for="f-fullName">نام و نام خانوادگی گیرنده<span class="req" aria-hidden="true">*</span></label><input class="input" id="f-fullName" name="address.fullName" autocomplete="name" maxlength="80" required aria-describedby="e-fullName"><p class="field-error" id="e-fullName" data-error-for="address.fullName"></p></div>
+              <div class="field"><label for="f-phone">شماره موبایل<span class="req" aria-hidden="true">*</span></label><input class="input input-ltr" id="f-phone" name="address.phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="09123456789" required aria-describedby="e-phone"><p class="field-error" id="e-phone" data-error-for="address.phone"></p></div>
+              <div class="field"><label for="f-province">استان<span class="req" aria-hidden="true">*</span></label><select class="select" id="f-province" name="address.province" autocomplete="address-level1" required aria-describedby="e-province"><option value="">انتخاب کنید</option></select><p class="field-error" id="e-province" data-error-for="address.province"></p></div>
+              <div class="field"><label for="f-city">شهر<span class="req" aria-hidden="true">*</span></label><input class="input" id="f-city" name="address.city" autocomplete="address-level2" maxlength="60" required aria-describedby="e-city"><p class="field-error" id="e-city" data-error-for="address.city"></p></div>
+              <div class="field full"><label for="f-address">آدرس کامل<span class="req" aria-hidden="true">*</span></label><textarea class="textarea" id="f-address" name="address.address" autocomplete="street-address" maxlength="300" rows="3" required aria-describedby="e-address"></textarea><p class="field-error" id="e-address" data-error-for="address.address"></p></div>
+              <div class="field"><label for="f-postal">کد پستی (۱۰ رقم)<span class="req" aria-hidden="true">*</span></label><input class="input input-ltr" id="f-postal" name="address.postalCode" inputmode="numeric" autocomplete="postal-code" maxlength="10" required aria-describedby="e-postal"><p class="field-error" id="e-postal" data-error-for="address.postalCode"></p></div>
+            </div>
+          </section>
+
+          <section class="form-section" aria-labelledby="h-ship">
+            <h2 id="h-ship"><span class="step" aria-hidden="true">۲</span>روش ارسال</h2>
+            <fieldset class="choice-list" id="shipping-list"><legend class="sr-only">روش ارسال</legend></fieldset>
+            <p class="field-error" data-error-for="shippingMethod"></p>
+          </section>
+
+          <section class="form-section" aria-labelledby="h-pay">
+            <h2 id="h-pay"><span class="step" aria-hidden="true">۳</span>روش پرداخت</h2>
+            <fieldset class="choice-list" id="payment-list"><legend class="sr-only">روش پرداخت</legend></fieldset>
+            <div id="pay-note"></div>
+            <p class="field-error" data-error-for="paymentMethod"></p>
+          </section>
+
+          <section class="form-section" aria-labelledby="h-note">
+            <h2 id="h-note"><span class="step" aria-hidden="true">۴</span>توضیحات و تأیید</h2>
+            <div class="field"><label for="f-note">توضیحات سفارش (اختیاری)</label><textarea class="textarea" id="f-note" name="note" maxlength="300" rows="2" style="min-height:70px"></textarea><p class="field-error" data-error-for="note"></p></div>
+            <div class="field"><label class="check"><input type="checkbox" id="f-terms" name="acceptTerms" aria-describedby="e-terms"><span id="terms-text">قوانین و مقررات فروشگاه را می‌پذیرم.</span></label> <a class="small" href="/terms.html" target="_blank" rel="noopener">مشاهده قوانین</a><p class="field-error" id="e-terms" data-error-for="acceptTerms"></p></div>
+          </section>
+        </div>
+
+        <aside class="cart-summary card" aria-label="خلاصه سفارش">
+          <h2>خلاصه سفارش</h2>
+          <ul class="summary-lines" id="sum-lines"></ul>
+          <div id="sum-body"></div>
+          <button class="btn btn-accent btn-lg btn-block" id="co-submit" type="submit">ثبت سفارش</button>
+          <p class="pd-note">قیمت‌ها، تخفیف‌ها و موجودی هنگام ثبت سفارش دوباره توسط سرور بررسی می‌شود.</p>
+        </aside>
+      </form>
+
+      <div id="co-success" hidden></div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script defer src="/assets/js/icons.js" type="284624f57c3df074cd825a98-text/javascript"></script>
+  <script defer src="/assets/js/api.js" type="284624f57c3df074cd825a98-text/javascript"></script>
+  <script defer src="/assets/js/auth.js" type="284624f57c3df074cd825a98-text/javascript"></script>
+  <script defer src="/assets/js/cart.js" type="284624f57c3df074cd825a98-text/javascript"></script>
+  <script defer src="/assets/js/app.js" type="284624f57c3df074cd825a98-text/javascript"></script>
+  <script defer src="/assets/js/checkout.js" type="284624f57c3df074cd825a98-text/javascript"></script>
+<script src="/cdn-cgi/scripts/7d0fa10a/cloudflare-static/rocket-loader.min.js" data-cf-settings="284624f57c3df074cd825a98-|49" defer></script></body>
+</html>

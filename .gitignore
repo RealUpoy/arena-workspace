@@ -1,0 +1,10 @@
+node_modules/
+.env
+database/*.json
+database/backups/
+database/.server.lock
+database/*.tmp
+database/*.corrupt-*
+uploads/products/*
+!uploads/products/.gitkeep
+npm-debug.log*

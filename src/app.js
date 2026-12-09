@@ -66,6 +66,7 @@ function buildApp() {
   app.use('/api/checkout/quote', keyed(sens, 60e3));
   app.use('/api/payments', keyed(sens, 5 * 60e3));
   app.use('/api/wallet/topup', keyed(20, 5 * 60e3));
+  app.post('/api/orders', keyed(Number(process.env.ORDER_RATE_LIMIT) || 25, 5 * 60e3, 'تعداد تلاش‌های ثبت سفارش زیاد است. چند دقیقه بعد دوباره تلاش کنید.'));
   app.use('/api/auth', require('./routes/auth'));
   app.use('/api/profile', require('./routes/profile'));
   app.use('/api/orders', require('./routes/orders'));

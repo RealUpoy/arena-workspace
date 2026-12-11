@@ -6,7 +6,7 @@
 `npm run check-env` فهرست ناقص‌ها را (بدون نمایش مقدار) نشان می‌دهد. جدول کامل: `docs/ENVIRONMENT_SETUP.md`. حداقل‌ها:
 | متغیر | توضیح |
 |---|---|
-| `PUBLIC_URL` | آدرس سایت با https (مثلاً `https://zenithx.ir`) |
+| `PUBLIC_URL` | آدرس سایت با https (مثلاً `https://example.com`) |
 | `OWNER_INITIAL_PASSWORD` | رمز اولیهٔ مالک (فقط اولین اجرا؛ بعد تغییرش دهید) |
 | `OTP_HMAC_SECRET` | رشتهٔ تصادفی ≥۱۶ کاراکتر (`openssl rand -base64 32`) |
 | `GATEWAY_ENCRYPTION_KEY` | رشتهٔ تصادفی ≥۳۲ کاراکتر (`openssl rand -base64 48`)؛ **یک نسخهٔ امن از آن نگه دارید** |
@@ -14,7 +14,7 @@
 | `HOST=0.0.0.0`, `PORT`, `COOKIE_SECURE=true`, `TRUST_PROXY` | طبق هاست و HTTPS |
 
 ## ۲) تنظیم ایمیل (SMTP)
-مقدارها: `SMTP_HOST=mail.chabookan.ir`، `SMTP_PORT=587`، `SMTP_SECURE=false`، `SMTP_REQUIRE_TLS=true` (STARTTLS)، `SMTP_USER=info@zenithx.ir`، `SMTP_FROM_EMAIL=info@zenithx.ir`، `SMTP_FROM_NAME=Zenithx` و **`SMTP_PASSWORD`** = رمز صندوق info@zenithx.ir (از پنل ایمیل هاست). توکن API مدیریت چابکان رمز SMTP نیست و نباید استفاده شود.
+مقدارها: `SMTP_HOST=smtp.example.com`، `SMTP_PORT=587`، `SMTP_SECURE=false`، `SMTP_REQUIRE_TLS=true` (STARTTLS)، `SMTP_USER=info@example.com`، `SMTP_FROM_EMAIL=noreply@example.com`، `SMTP_FROM_NAME=فروشگاه نمونه` و **`SMTP_PASSWORD`** = رمز صندوق ایمیل شما (از پنل ایمیل هاست). توکن API پنل هاست رمز SMTP نیست و نباید استفاده شود.
 آزمون: `npm run mail:test your@email.com`.
 
 ## ۳) تنظیم پیامک (Melipayamak) — حالت پیشنهادی: «رمز یکبار مصرف» (otp)
@@ -26,7 +26,7 @@ MELIPAYAMAK_API_TOKEN=<توکن>
 ```
 (خط‌های `MELIPAYAMAK_PATTERN_*` در این حالت استفاده نمی‌شوند.) این همان قالبی است که مستندات کنسول می‌گوید: `POST` با بدنهٔ `{"to":"09…"}` و پاسخ `{"code":"…","status":"…"}`؛ برنامه همان `code` را فقط به‌صورت HMAC ذخیره می‌کند.
 اگر پس از ذخیرهٔ تنظیمات هنوز خطای «مستلزم تنظیم و تأیید مدیر» دیدید، یعنی متن پیامک هنوز توسط ملی‌پیامک تأیید نشده؛ از پشتیبانی بخواهید متن را تأیید کنند.
-بعد از هر تغییر: `pm2 restart zenithx --update-env` و یک ثبت‌نام آزمایشی. در صورت خطا: `pm2 logs zenithx --lines 50 --nostream | grep otp` دلیل را از زبان ملی‌پیامک نشان می‌دهد (شماره/کد/توکن در آن نیست).
+بعد از هر تغییر: `pm2 restart app --update-env` و یک ثبت‌نام آزمایشی. در صورت خطا: `pm2 logs app --lines 50 --nostream | grep otp` دلیل را از زبان ملی‌پیامک نشان می‌دهد (شماره/کد/توکن در آن نیست).
 **حالت جایگزین `pattern`:** اگر سرویس OTP را نمی‌توانید فعال کنید، یک پترن تأییدشده با یک متغیر بسازید و `MELIPAYAMAK_MODE=pattern` و `MELIPAYAMAK_PATTERN_ID=<bodyId>` را بگذارید (آدرس/بدنه با `MELIPAYAMAK_PATTERN_URL/_BODY` قابل‌تغییر است).
 ⚠️ هنوز با سرویس واقعی ملی‌پیامک آزمایش نشده؛ تست‌ها با پاسخ جعلی انجام شده است.
 

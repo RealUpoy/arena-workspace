@@ -12,7 +12,7 @@ const { HttpError } = require('../errors');
 function key() {
   const k = cfg.GATEWAY_ENCRYPTION_KEY;
   if (!k || k.length < 32) throw new HttpError(503, 'GATEWAY_KEY_MISSING', 'کلید رمزنگاری درگاه‌ها (GATEWAY_ENCRYPTION_KEY، حداقل ۳۲ کاراکتر) در تنظیمات سرور وارد نشده است.');
-  return crypto.createHash('sha256').update('zenithx-gateway-v1|' + k).digest();
+  return crypto.createHash('sha256').update('store-gateway-v1|' + k).digest();
 }
 const b64 = (b) => b.toString('base64url');
 function encrypt(plain, gatewayId, field) {

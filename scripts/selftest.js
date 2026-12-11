@@ -201,7 +201,7 @@ const throwsAsync = async (fn, re) => { let err; try { await fn(); } catch (e) {
   await t('production: کوکی Secure روشن و پرداخت آزمایشی خاموش', () => { const c = cfgOf({ NODE_ENV: 'production' }); assert.deepStrictEqual([c.secure, c.sim], [true, false]); });
   await t('production روی HTTP: COOKIE_SECURE=false کوکی را غیر Secure می‌کند', () => { assert.strictEqual(cfgOf({ NODE_ENV: 'production', COOKIE_SECURE: 'false' }).secure, false); });
   await t('دمو: DEV_SIMULATED_PAYMENT=true در production روشن می‌شود', () => { assert.strictEqual(cfgOf({ NODE_ENV: 'production', DEV_SIMULATED_PAYMENT: 'true' }).sim, true); assert.strictEqual(cfgOf({ DEV_SIMULATED_PAYMENT: 'false' }).sim, false); });
-  await t('PUBLIC_URL به Originهای مجاز اضافه می‌شود و HOST قابل تنظیم است', () => { const c = cfgOf({ PUBLIC_URL: 'http://example.test:45892/path', HOST: '0.0.0.0' }); assert.deepStrictEqual([c.host, c.origins], ['0.0.0.0', ['http://example.test:45892']]); });
+  await t('PUBLIC_URL به Originهای مجاز اضافه می‌شود و HOST قابل تنظیم است', () => { const c = cfgOf({ PUBLIC_URL: 'http://example.test:8080/path', HOST: '0.0.0.0' }); assert.deepStrictEqual([c.host, c.origins], ['0.0.0.0', ['http://example.test:8080']]); });
 
   console.log('قفل «یک سرور»');
   const lockPath = path.join(tmp, '.server.lock');

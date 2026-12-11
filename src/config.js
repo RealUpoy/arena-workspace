@@ -69,14 +69,14 @@ module.exports = {
   MELIPAYAMAK_PATTERN_BODY: env.MELIPAYAMAK_PATTERN_BODY || '',
   MELIPAYAMAK_API_TOKEN: env.MELIPAYAMAK_API_TOKEN || '',
   SMTP: {
-    host: env.SMTP_HOST || 'mail.chabookan.ir',
+    host: env.SMTP_HOST || 'smtp.example.com',
     port: num(env.SMTP_PORT, 587),
     secure: bool(env.SMTP_SECURE, false),
     requireTLS: bool(env.SMTP_REQUIRE_TLS, true),
-    user: env.SMTP_USER || 'info@zenithx.ir',
+    user: env.SMTP_USER || '',
     password: env.SMTP_PASSWORD || '',
-    fromEmail: env.SMTP_FROM_EMAIL || 'info@zenithx.ir',
-    fromName: env.SMTP_FROM_NAME || 'Zenithx',
+    fromEmail: env.SMTP_FROM_EMAIL || 'noreply@example.com',
+    fromName: env.SMTP_FROM_NAME || 'فروشگاه نمونه',
   },
   MAX_UPLOAD_BYTES: num(env.MAX_UPLOAD_MB, 3) * 1024 * 1024,
   // پرداخت آزمایشی: در development پیش‌فرض روشن، در production پیش‌فرض خاموش. با DEV_SIMULATED_PAYMENT=true می‌توان در یک سرور «دمو» عمداً روشنش کرد (هیچ پولی دریافت نمی‌شود).

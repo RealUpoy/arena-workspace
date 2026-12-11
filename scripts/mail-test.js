@@ -5,6 +5,6 @@ const mail = require('../src/services/mail');
   try {
     await mail.verifyConnection(); console.log('✔ اتصال و احراز هویت SMTP موفق بود.');
     const to = process.argv[2];
-    if (to) { await mail.sendMail({ to, subject: 'آزمایش ایمیل Zenithx', title: 'آزمایش ایمیل', lines: ['اگر این پیام را می‌بینید، تنظیمات SMTP درست است.'] }); console.log('✔ ایمیل آزمایشی ارسال شد.'); }
+    if (to) { await mail.sendMail({ to, subject: 'آزمایش ایمیل فروشگاه', title: 'آزمایش ایمیل', lines: ['اگر این پیام را می‌بینید، تنظیمات SMTP درست است.'] }); console.log('✔ ایمیل آزمایشی ارسال شد.'); }
   } catch (e) { console.error('✘ ' + (e.code || 'ERROR') + ': ' + e.message); process.exit(1); }
 })();

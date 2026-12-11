@@ -2,8 +2,8 @@
 (function () {
   'use strict';
   var S = (window.Shop = window.Shop || {});
-  var DEFAULT_NAME = 'Zenithx';
-  var CONTACT_EMAIL = 'info@zenithx.ir';
+  var DEFAULT_NAME = 'فروشگاه نمونه';
+  var CONTACT_EMAIL = 'info@example.com';
   var state = (S.state = { categories: [], settings: null });
 
   function append(el, kids) {

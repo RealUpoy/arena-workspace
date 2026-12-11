@@ -3,7 +3,7 @@
 The data is the `database/` folder (JSON files + `uploads-products/`). Automatic backups are written to `database/backups/` (daily + before risky actions).
 
 ## Manual backup (before every deploy)
-Stop the server (or accept a tiny race), then: `tar -czf zenithx-db-$(date +%F).tar.gz database/` and copy it off the server. Also keep a separate secure copy of `GATEWAY_ENCRYPTION_KEY` (without it stored gateway credentials cannot be decrypted).
+Stop the server (or accept a tiny race), then: `tar -czf store-db-$(date +%F).tar.gz database/` and copy it off the server. Also keep a separate secure copy of `GATEWAY_ENCRYPTION_KEY` (without it stored gateway credentials cannot be decrypted).
 
 ## Restore
 1. Stop the server.

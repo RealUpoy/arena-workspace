@@ -1,6 +1,6 @@
-# UPGRADE_AUDIT — Zenithx.ir (source: shopnemone.zip)
+# UPGRADE_AUDIT — Persian Store Template
 
-Original archive: `/mnt/user-data/uploads/shopnemone.zip` (1.3 MB, untouched). Working copy: `/home/claude/work/shopnemone`.
+Original archive: starter template archive. Working copy: local workspace.
 Baseline data backup: `/tmp/db-backup-orig` (database/ is byte-identical to the archive; verified with `diff -rq`).
 
 ## Actual stack

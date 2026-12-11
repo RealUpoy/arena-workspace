@@ -61,7 +61,7 @@ router.post('/contact/verify', contactLimiter, ah(async (req, res) => {
   const user = await db.transaction(['users', 'audit_log'], (d) => {
     const u = d.users.find((x) => x.id === req.user.id);
     if (d.users.some((x) => x.id !== u.id && (v.channel === 'email' ? x.email === v.target : x.phone === v.target))) throw new HttpError(409, 'DUPLICATE', 'این مقدار قبلاً برای حساب دیگری ثبت شده است.');
-    if (v.channel === 'email') { u.email = v.target; u.emailVerified = true; } else { u.phone = v.target; u.phoneVerified = true; }
+    if (v.channel === 'email') { u.email = v.target; u.emailVerified = true; } else { u.phone = v.target; u.phoneVerified = true; u.contactPhone = ''; }
     u.updatedAt = nowIso();
     audit.add(d, u.id, 'profile.contact_verified', u.id, { channel: v.channel });
     return u;

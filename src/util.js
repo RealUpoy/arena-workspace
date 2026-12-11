@@ -46,7 +46,7 @@ function uniqueSlug(base, items, selfId) {
 function publicUser(u) {
   if (!u) return null;
   return {
-    id: u.id, name: u.name, email: u.email, phone: u.phone || '', city: u.city || '',
+    id: u.id, name: u.name, email: u.email, phone: u.phone || '', contactPhone: u.contactPhone || '', city: u.city || '',
     address: u.address || '', postalCode: u.postalCode || '', role: u.role, active: u.active,
     createdAt: u.createdAt, updatedAt: u.updatedAt || null, lastLoginAt: u.lastLoginAt || null,
     emailVerified: !!u.emailVerified, phoneVerified: !!u.phoneVerified && !!u.phone,

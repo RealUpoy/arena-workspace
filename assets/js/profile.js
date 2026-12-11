@@ -19,7 +19,11 @@
 
   function asFieldError(err) {
     if (err && err.code === 'DUPLICATE') return { code: 'VALIDATION', details: { phone: err.message }, message: err.message }; // فقط شماره موبایل می‌تواند تکراری باشد
-    if (err && err.details && typeof err.details === 'object' && !Array.isArray(err.details)) return { code: 'VALIDATION', details: err.details, message: err.message };
+    if (err && err.details && typeof err.details === 'object' && !Array.isArray(err.details)) {
+      var d = Object.assign({}, err.details);
+      if (d.contactPhone && !d.phone) { d.phone = d.contactPhone; delete d.contactPhone; }
+      return { code: 'VALIDATION', details: d, message: err.message };
+    }
     return err;
   }
 
@@ -27,16 +31,26 @@
     var f = $('info-form');
     f.elements.name.value = u.name || '';
     f.elements.email.value = u.email || '';
-    f.elements.phone.value = u.phone || '';
+    f.elements.phone.value = u.phone || u.contactPhone || '';
+    var phoneHint = $('h-p-phone');
+    if (u.phoneVerified) {
+      f.elements.phone.readOnly = true;
+      f.elements.phone.classList.add('readonly');
+      if (phoneHint) phoneHint.textContent = 'شماره موبایل تأییدشده فقط از بخش پایین (با کد تأیید) قابل تغییر است.';
+    } else {
+      f.elements.phone.readOnly = false;
+      f.elements.phone.classList.remove('readonly');
+      if (phoneHint) phoneHint.textContent = 'اختیاری — برای ثبت سفارش نیازی به تأیید پیامکی نیست و در تکمیل سفارش هم قابل ویرایش است.';
+    }
     f.elements.city.value = u.city || '';
     f.elements.address.value = u.address || '';
     f.elements.postalCode.value = u.postalCode || '';
     $('pf-avatar').textContent = (u.name || '؟').trim().charAt(0);
     $('pf-name').textContent = u.name;
-    $('pf-email').textContent = u.email || u.phone;
+    $('pf-email').textContent = u.email || u.phone || u.contactPhone;
     var cs = $('contact-state');
     if (cs) {
-      var phoneTxt = 'موبایل: ' + (u.phone ? (u.phoneVerified ? u.phone + ' (تأییدشده)' : u.phone + ' (تأییدنشده)') : 'ثبت نشده');
+      var phoneTxt = 'موبایل: ' + (u.phone ? (u.phoneVerified ? u.phone + ' (تأییدشده)' : u.phone + ' (تأییدنشده)') : (u.contactPhone ? u.contactPhone + ' (شماره تماس — بدون نیاز به تأیید)' : 'ثبت نشده'));
       if (emailAllowed() || u.email) {
         cs.textContent = phoneTxt + ' — ایمیل: ' + (u.email ? (u.emailVerified ? 'تأییدشده' : 'تأییدنشده') : 'ثبت نشده');
       } else {
@@ -65,11 +79,18 @@
       var v = function (n) { return String(form.elements[n].value || '').trim(); };
       var d = {};
       if (v('name').length < 2) d.name = 'نام را وارد کنید (حداقل ۲ کاراکتر).';
+      var pRaw = v('phone');
+      if (!S.auth.user.phoneVerified && pRaw) {
+        var pClean = S.fmt.digits(pRaw).replace(/[\s\-()]/g, '');
+        if (!PHONE.test(pClean)) d.phone = 'شماره موبایل معتبر نیست (مثال: 09123456789).';
+      }
       if (v('postalCode') && !/^\d{10}$/.test(S.fmt.digits(v('postalCode')))) d.postalCode = 'کد پستی باید ۱۰ رقم باشد.';
       if (Object.keys(d).length) { S.forms.show(form, { code: 'VALIDATION', details: d }); return; }
       S.forms.clear(form);
       S.util.setLoading(btn, true);
-      S.api.patch('/api/profile', { name: v('name'), city: v('city'), address: v('address'), postalCode: v('postalCode') })
+      var payload = { name: v('name'), city: v('city'), address: v('address'), postalCode: v('postalCode') };
+      if (!S.auth.user.phoneVerified) payload.contactPhone = pRaw;
+      S.api.patch('/api/profile', payload)
         .then(function () { return S.auth.refresh(); })
         .then(function () {
           fill(S.auth.user);

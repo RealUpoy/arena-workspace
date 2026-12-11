@@ -57,17 +57,17 @@ with sync_playwright() as p:
     pg.goto(BASE + '/login.html'); pg.fill('#o-id', '+98' + phone[1:]); pg.click('#otp-send'); until(pg, lambda: pg.is_visible('#o-code')); pg.fill('#o-code', otp(phone)); pg.click('#otp-verify'); until(pg, lambda: pg.url.rstrip('/') == BASE, what='login redirect'); pg.wait_for_timeout(500)
     check('ورود دوباره (قالب +98): همان حساب، بدون مرحلهٔ نام', menu_user(pg) == 'کاربر موبایلی|pv', menu_user(pg))
 
-    # ============ ۲) ثبت‌نام با ایمیل + شرط خرید (موبایل تأییدشده) ============
+    # ============ ۲) ثبت‌نام با ایمیل + خرید با شماره گیرنده (بدون نیاز به OTP موبایل) ============
     c2 = ctx(); pg = page_of(c2); email = 'e2e.user@example.com'
     pg.goto(BASE + '/register.html'); pg.fill('#o-id', email); pg.click('#otp-send'); until(pg, lambda: pg.is_visible('#o-code')); pg.fill('#o-code', otp(email)); pg.click('#otp-verify'); until(pg, lambda: pg.is_visible('#otp-skip-name')); pg.click('#otp-skip-name'); until(pg, lambda: pg.url.rstrip('/') == BASE); pg.wait_for_timeout(500)
     check('ثبت‌نام ایمیلی با رد کردن مرحلهٔ نام (تکمیل بعدی در پروفایل)', (menu_user(pg) or '').endswith('nopv'), menu_user(pg))
     pg.evaluate("localStorage.setItem('shop_cart_v1', JSON.stringify([{productId:'p_cheap', quantity:1}]))"); pg.goto(BASE + '/checkout.html'); pg.wait_for_selector('#f-fullName')
     pg.fill('#f-fullName', 'کاربر ایمیلی'); pg.fill('#f-phone', '09130009999'); pg.select_option('#f-province', 'تهران'); pg.fill('#f-city', 'تهران'); pg.fill('#f-address', 'خیابان آزمایش پلاک ۱ واحد ۲'); pg.fill('#f-postal', '1234567890')
     until(pg, lambda: len(pg.query_selector_all('#payment-list input[type=radio]')) >= 2, what='payment options'); pg.check('#payment-list input[value="dev_simulated"]'); pg.check('#f-terms'); pg.click('#co-submit')
-    until(pg, lambda: '/profile.html' in pg.url, 12000, 'redirect to profile for phone verification')
-    check('خرید با موبایل تأییدنشده: پیام و هدایت به پروفایل برای تأیید موبایل', '/profile.html' in pg.url)
-    until(pg, lambda: pg.is_visible('#c-id')); pg.fill('#c-id', '09130009999'); pg.click('#c-send'); until(pg, lambda: pg.is_visible('#c-code')); pg.fill('#c-code', otp('09130009999')); pg.click('#c-verify'); until(pg, lambda: 'تأییدشده' in pg.inner_text('#contact-state'), what='contact verified')
-    check('تأیید موبایل در پروفایل با OTP: وضعیت «تأییدشده»', 'موبایل: 09130009999 (تأییدشده)' in digits(pg.inner_text('#contact-state')) or 'تأییدشده' in pg.inner_text('#contact-state'))
+    until(pg, lambda: 'سفارش شما ثبت شد' in pg.inner_text('body'), 12000, 'email user order success without phone OTP')
+    check('خرید کاربر ایمیلی فقط با شماره تحویل‌گیرنده (بدون OTP موبایل): ثبت شد', 'سفارش شما ثبت شد' in pg.inner_text('body'))
+    pg.goto(BASE + '/profile.html#h-contact'); until(pg, lambda: pg.is_visible('#c-id')); pg.fill('#c-id', '09130009999'); pg.click('#c-send'); until(pg, lambda: pg.is_visible('#c-code')); pg.fill('#c-code', otp('09130009999')); pg.click('#c-verify'); until(pg, lambda: 'تأییدشده' in pg.inner_text('#contact-state'), what='contact verified')
+    check('تأیید اختیاری موبایل در پروفایل با OTP: وضعیت «تأییدشده»', 'موبایل: 09130009999 (تأییدشده)' in digits(pg.inner_text('#contact-state')) or 'تأییدشده' in pg.inner_text('#contact-state'))
 
     # ============ ۳) تیکت: کاربر ↔ مدیر + اعلان ============
     pg.goto(BASE + '/tickets.html'); pg.wait_for_selector('#tk-subject'); pg.fill('#tk-subject', 'مشکل در ارسال سفارش'); pg.select_option('#tk-cat', 'order'); pg.fill('#tk-msg', 'سلام، سفارش من هنوز ارسال نشده است.'); pg.click('text=ارسال تیکت'); until(pg, lambda: 'id=' in pg.url and 'سلام' in pg.inner_text('body'), what='ticket created')

@@ -112,9 +112,9 @@ async function login(identifier, jar = {}) {
     assert.strictEqual((await call('POST', '/api/auth/otp/verify', { identifier: '09121234567', code: '123456' })).status, 400);
     await db.transaction(['users'], (d) => { d.users.find((u) => u.phone === '09121234567').active = true; });
   });
-  await t('خطای ارائه‌دهنده پیامک: موفقیت گزارش نمی‌شود', async () => {
+  await t('خطای ارائه‌دهنده پیامک: موفقیت گزارش نمی‌شود و راهنمای ایمیل برمی‌گردد', async () => {
     sms.setProvider(async () => { throw new sms.SmsError('SMS_PROVIDER_ERROR', 'x'); });
-    await sleep(1100); const r = await call('POST', '/api/auth/otp/request', { identifier: '09127770000' }); assert.strictEqual(r.status, 502); assert.strictEqual(r.json.error.code, 'OTP_SEND_FAILED');
+    await sleep(1100); const r = await call('POST', '/api/auth/otp/request', { identifier: '09127770000' }); assert.strictEqual(r.status, 502); assert.strictEqual(r.json.error.code, 'OTP_SEND_FAILED'); assert(r.json.error.message.includes('ایمیل'));
     sms.setProvider(async (phone) => { const code = '424242'; sent.sms.push({ phone, code }); return { code }; });
   });
   await t('ثبت‌نام با رمز غیرفعال است (۴۱۰)', async () => { assert.strictEqual((await call('POST', '/api/auth/register', { email: 'a@b.co', password: 'abc12345' })).status, 410); });
@@ -152,23 +152,38 @@ async function login(identifier, jar = {}) {
     assert.strictEqual((await call('GET', '/api/auth/me', undefined, a)).json.data.user, null);
   });
 
-  console.log('شرط خرید: موبایل تأییدشده');
+  console.log('شرط خرید: ایمیل تأییدشده یا موبایل تأییدشده');
   const prods = () => db.peek('products');
-  await t('ایمیل‌محور بدون موبایل → سفارش رد می‌شود (PHONE_NOT_VERIFIED)', async () => {
+  await t('ایمیل‌محور بدون تأیید موبایل → فقط با شماره تماس/گیرنده سفارش ثبت می‌شود', async () => {
     await require('../src/seed').seedCatalog(); const p = prods().find((x) => x.active && x.stock > 0);
+    const cp = await call('PATCH', '/api/profile', { contactPhone: '09120001111' }, jarE); assert.strictEqual(cp.status, 200, JSON.stringify(cp.json)); assert.strictEqual(cp.json.data.user.contactPhone, '09120001111'); assert.strictEqual(cp.json.data.user.phoneVerified, false);
     const body = { items: [{ productId: p.id, quantity: 1 }], shippingMethod: 'standard', paymentMethod: 'dev_simulated', acceptTerms: true, address: { fullName: 'تست تست', phone: '09121234567', city: 'تهران', address: 'خیابان آزمایش پلاک ۱', postalCode: '1234567890' } };
-    const r = await call('POST', '/api/orders', body, jarE); assert.strictEqual(r.status, 403, JSON.stringify(r.json)); assert.strictEqual(r.json.error.code, 'PHONE_NOT_VERIFIED');
+    const r = await call('POST', '/api/orders', body, jarE); assert([200, 201].includes(r.status), JSON.stringify(r.json));
   });
-  await t('شماره تأییدنشده (پروفایل PATCH) شرط را برآورده نمی‌کند و مستقیم قابل ثبت نیست', async () => {
+  await t('موبایل‌محور بدون ایمیل → سفارش مجاز (و شماره تماسِ تاییدنشده برای ورود پذیرفته نمی‌شود)', async () => {
+    const p = prods().find((x) => x.active && x.stock > 0);
+    const jarPhoneOnly = {}; await sleep(1100); await login('09121234568', jarPhoneOnly);
+    const body = { items: [{ productId: p.id, quantity: 1 }], shippingMethod: 'standard', paymentMethod: 'dev_simulated', acceptTerms: true, address: { fullName: 'تست موبایلی', phone: '09121234568', city: 'تهران', address: 'خیابان آزمایش پلاک ۱', postalCode: '1234567890' } };
+    const r = await call('POST', '/api/orders', body, jarPhoneOnly); assert([200, 201].includes(r.status), JSON.stringify(r.json));
+    // contactPhone نباید جلوی ساخت/ورود حساب مستقل با همان شماره را بگیرد یا به حساب ایمیلی وصل شود
+    const jarCP = {}; await sleep(1100); const lc = await login('09120001111', jarCP); assert.notStrictEqual(lc.json.data.user.id, jarE_id());
+    function jarE_id() { return db.peek('users').find((u) => u.email === 'mail.user@example.com').id; }
+  });
+  await t('حساب بدون ایمیل و موبایل تأییدشده → سفارش رد می‌شود (CONTACT_NOT_VERIFIED)', async () => {
+    const unv = { id: 'u_unverified', name: 'Unverified', email: 'unverified@example.com', phone: '', contactPhone: '09120002222', city: '', address: '', postalCode: '', passwordHash: '', role: 'customer', active: true, emailVerified: false, phoneVerified: false, createdAt: new Date().toISOString() };
+    await db.transaction(['users'], (d) => { d.users.push(unv); });
+    const jarU = await sessions.create(unv.id); const jarUC = { cookie: sessions.COOKIE + '=' + jarU.token, csrf: jarU.csrf };
+    const p = prods().find((x) => x.active && x.stock > 0);
+    const body = { items: [{ productId: p.id, quantity: 1 }], shippingMethod: 'standard', paymentMethod: 'dev_simulated', acceptTerms: true, address: { fullName: 'تست تست', phone: '09120002222', city: 'تهران', address: 'خیابان آزمایش پلاک ۱', postalCode: '1234567890' } };
+    const r = await call('POST', '/api/orders', body, jarUC); assert.strictEqual(r.status, 403, JSON.stringify(r.json)); assert.strictEqual(r.json.error.code, 'CONTACT_NOT_VERIFIED');
+  });
+  await t('شماره تأییدنشده (پروفایل PATCH) مستقیماً روی phone قابل ثبت نیست', async () => {
     const r = await call('PATCH', '/api/profile', { phone: '09123334444' }, jarE); assert.strictEqual(r.status, 400); assert.strictEqual(r.json.error.code, 'PHONE_VERIFY_REQUIRED');
   });
-  await t('تأیید موبایل با OTP در پروفایل → سفارش مجاز', async () => {
+  await t('تأیید اختیاری موبایل با OTP در پروفایل → phoneVerified فعال می‌شود', async () => {
     await call('POST', '/api/profile/contact/request', { identifier: '09123334444' }, jarE); const code = sent.sms[sent.sms.length - 1].code;
     assert.strictEqual((await call('POST', '/api/profile/contact/verify', { identifier: '09123334444', code: code === '999999' ? '000000' : '999999' }, jarE)).status, 400);
     const v = await call('POST', '/api/profile/contact/verify', { identifier: '09123334444', code }, jarE); assert.strictEqual(v.status, 200, JSON.stringify(v.json)); assert.strictEqual(v.json.data.user.phoneVerified, true);
-    const p = prods().find((x) => x.active && x.stock > 0);
-    const r = await call('POST', '/api/orders', { items: [{ productId: p.id, quantity: 1 }], shippingMethod: 'standard', paymentMethod: 'dev_simulated', acceptTerms: true, address: { fullName: 'تست تست', phone: '09123334444', city: 'تهران', address: 'خیابان آزمایش پلاک ۱', postalCode: '1234567890' } }, jarE);
-    assert([200, 201].includes(r.status), JSON.stringify(r.json));
   });
   await t('کد تأیید مقصد متعلق به دیگری به کاربر دیگر نمی‌رسد و تأیید نمی‌شود (ضد شناسایی)', async () => {
     await sleep(1100); const n = sent.sms.length; const r = await call('POST', '/api/profile/contact/request', { identifier: '09121234567' }, jarE); assert.strictEqual(r.status, 200); assert.strictEqual(sent.sms.length, n);

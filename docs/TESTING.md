@@ -5,7 +5,7 @@
 | فرمان | نوع | پوشش |
 |---|---|---|
 | `npm run selftest` | unit | دیتابیس، نشست، اعتبارسنجی، قیمت‌گذاری، پیکربندی |
-| `npm run test:stage1` | integration | OTP موبایل/ایمیل، نشست ۴۸ ساعته، بازیابی، شرط موبایل تأییدشده |
+| `npm run test:stage1` | integration | OTP موبایل/ایمیل، نشست ۴۸ ساعته، بازیابی، شرط ایمیل یا موبایل تأییدشده |
 | `npm run test:stage2` | integration | تیکت‌ها و اعلان‌ها، IDOR |
 | `npm run test:stage3` | integration | کیف پول، دفتر کل، برداشت، بازگشت وجه، هم‌زمانی |
 | `npm run test:stage4` | unit + integration + **mock** زرین‌پال | درگاه‌ها، کارمزد، چرخهٔ پرداخت، شارژ، پرداخت ترکیبی، کد تخفیف، کمیسیون |

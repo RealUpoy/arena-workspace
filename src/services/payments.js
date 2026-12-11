@@ -45,7 +45,9 @@ async function startRedirect(paymentId) {
   let rt; let user;
   try {
     rt = gw.runtime(p.gatewayId);
-    const u = db.peek('users').find((x) => x.id === p.userId); user = { mobile: u && u.phone, email: u && u.email };
+    const u = db.peek('users').find((x) => x.id === p.userId);
+    const ord = p.orderId ? db.peek('orders').find((x) => x.id === p.orderId) : null;
+    user = { mobile: (u && (u.phone || u.contactPhone)) || (ord && ord.shippingAddress && ord.shippingAddress.phone) || '', email: u && u.email };
     const r = await rt.adapter.createPayment({ credentials: rt.credentials, mode: p.mode, amountToman: p.amounts.externalTotal, callbackUrl: callbackUrl(p.ref), description: p.purpose === 'topup' ? 'شارژ کیف پول' : 'پرداخت سفارش ' + p.orderId, user });
     await db.transaction(['payments'], (d) => { const x = d.payments.find((y) => y.id === p.id); x.authority = r.authority; x.redirectUrl = r.redirectUrl; x.status = 'redirected'; x.updatedAt = nowIso(); });
     return { redirectUrl: r.redirectUrl };

@@ -49,7 +49,7 @@
               <div class="form-grid">
                 <div class="field"><label for="p-name">نام و نام خانوادگی<span class="req" aria-hidden="true">*</span></label><input class="input" id="p-name" name="name" autocomplete="name" maxlength="60" required aria-describedby="e-p-name"><p class="field-error" id="e-p-name" data-error-for="name"></p></div>
                 <div class="field"><label for="p-email">ایمیل</label><input class="input input-ltr readonly" id="p-email" name="email" type="email" readonly aria-describedby="h-email"><p class="field-hint" id="h-email">ایمیل پس از ثبت‌نام قابل تغییر نیست.</p></div>
-                <div class="field"><label for="p-phone">شماره موبایل<span class="req" aria-hidden="true">*</span></label><input class="input input-ltr" id="p-phone" name="phone" readonly type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required aria-describedby="e-p-phone"><p class="field-error" id="e-p-phone" data-error-for="phone"></p></div>
+                <div class="field"><label for="p-phone">شماره موبایل</label><input class="input input-ltr" id="p-phone" name="phone" readonly type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="09123456789" aria-describedby="e-p-phone h-p-phone"><p class="field-hint" id="h-p-phone"></p><p class="field-error" id="e-p-phone" data-error-for="phone"></p></div>
                 <div class="field"><label for="p-city">شهر</label><input class="input" id="p-city" name="city" autocomplete="address-level2" maxlength="60" aria-describedby="e-p-city"><p class="field-error" id="e-p-city" data-error-for="city"></p></div>
                 <div class="field full"><label for="p-address">آدرس</label><textarea class="textarea" id="p-address" name="address" autocomplete="street-address" maxlength="300" rows="3" aria-describedby="e-p-address"></textarea><p class="field-error" id="e-p-address" data-error-for="address"></p></div>
                 <div class="field"><label for="p-postal">کد پستی (۱۰ رقم)</label><input class="input input-ltr" id="p-postal" name="postalCode" inputmode="numeric" autocomplete="postal-code" maxlength="10" aria-describedby="e-p-postal"><p class="field-error" id="e-p-postal" data-error-for="postalCode"></p></div>
@@ -70,7 +70,7 @@
               <div class="field"><label for="c-code">کد تأیید</label><input class="input input-ltr" id="c-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"><p class="field-error" data-error-for="code"></p></div>
               <button class="btn btn-primary" type="submit" id="c-verify">تأیید</button>
             </form>
-            <p class="small muted" style="margin-top:12px">برای ثبت سفارش، شماره موبایل باید «تأییدشده» باشد.</p>
+            <p class="small muted" style="margin-top:12px">برای ثبت سفارش کافی است ایمیل یا شماره موبایل شما تأیید شده باشد. در تکمیل سفارش می‌توانید شماره تحویل‌گیرنده را بدون نیاز به کد تأیید وارد کنید.</p>
           </section>
 
           <section class="card" aria-labelledby="h-sess">

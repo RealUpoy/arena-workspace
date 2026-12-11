@@ -26,6 +26,7 @@ const validators = {
   users: (a) => list('users', a, (u) => {
     need(isStr(u.id) && isStr(u.name) && isStr(u.email) && isStr(u.passwordHash), 'user ' + u.id);
     for (const f of ['emailVerified', 'phoneVerified', 'mustChangePassword']) need(u[f] === undefined || typeof u[f] === 'boolean', f + ' ' + u.id);
+    need(u.contactPhone === undefined || isStr(u.contactPhone), 'contactPhone ' + u.id);
     need(ROLES.includes(u.role) && typeof u.active === 'boolean' && isStr(u.createdAt), 'user fields ' + u.id);
   }, ['id', 'email', 'phone']),
 

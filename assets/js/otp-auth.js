@@ -24,14 +24,14 @@
     var back = $('otp-back');
     if (allowEmail) {
       if (lbl) lbl.textContent = 'شماره موبایل یا ایمیل';
-      if (input) input.setAttribute('inputmode', 'email');
+      if (input) { input.setAttribute('inputmode', 'email'); input.setAttribute('placeholder', '09123456789 یا example@gmail.com'); }
       if (lead) lead.textContent = mode === 'register'
-        ? 'فقط شماره موبایل یا ایمیل لازم است. کد تأیید ارسال می‌شود و بقیه اطلاعات را بعداً کامل می‌کنید.'
+        ? 'شماره موبایل یا ایمیل خود را وارد کنید؛ کد تأیید ارسال می‌شود و بقیه اطلاعات را بعداً کامل می‌کنید.'
         : 'شماره موبایل یا ایمیل خود را وارد کنید؛ کد تأیید برایتان ارسال می‌شود. نیازی به رمز عبور نیست.';
       if (back) back.textContent = 'ویرایش شماره/ایمیل';
     } else {
       if (lbl) lbl.textContent = 'شماره موبایل';
-      if (input) input.setAttribute('inputmode', 'tel');
+      if (input) { input.setAttribute('inputmode', 'tel'); input.setAttribute('placeholder', '09123456789'); }
       if (lead) lead.textContent = mode === 'register'
         ? 'فقط شماره موبایل لازم است. کد تأیید برایتان پیامک می‌شود و بقیه اطلاعات را بعداً کامل می‌کنید.'
         : 'شماره موبایل خود را وارد کنید؛ کد تأیید برایتان پیامک می‌شود. نیازی به رمز عبور نیست.';

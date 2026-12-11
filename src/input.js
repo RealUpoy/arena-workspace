@@ -107,11 +107,13 @@ function parseProfile(b) {
   const v = new V(b, true);
   v.str('name', { min: 2, max: 60, label: 'نام', single: true })
     .str('phone', { max: 20, label: 'شماره موبایل' })
+    .str('contactPhone', { req: false, max: 20, label: 'شماره تماس' })
     .str('city', { req: false, max: 60, label: 'شهر', single: true })
     .str('address', { req: false, max: 300, label: 'آدرس' })
     .str('postalCode', { req: false, max: 10, label: 'کد پستی' });
   const o = v.done();
   if (o.phone !== undefined) { const p = normPhone(o.phone); if (!p) throw new HttpError(400, 'VALIDATION', 'داده‌های ارسالی نامعتبر است.', { phone: 'شماره موبایل نامعتبر است' }); o.phone = p; }
+  if (o.contactPhone) { const cp = normPhone(o.contactPhone); if (!cp) throw new HttpError(400, 'VALIDATION', 'داده‌های ارسالی نامعتبر است.', { contactPhone: 'شماره موبایل نامعتبر است (مثال: 09123456789)' }); o.contactPhone = cp; }
   if (o.postalCode) { const pc = digits(o.postalCode); if (!/^\d{10}$/.test(pc)) throw new HttpError(400, 'VALIDATION', 'داده‌های ارسالی نامعتبر است.', { postalCode: 'کد پستی باید ۱۰ رقم باشد' }); o.postalCode = pc; }
   if (!Object.keys(o).length) throw new HttpError(400, 'VALIDATION', 'هیچ فیلدی برای ویرایش ارسال نشده است.');
   return o;

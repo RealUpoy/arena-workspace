@@ -47,7 +47,7 @@
       var cols = [
         { label: 'نام', render: function (u) { return h('div', null, h('b', null, u.name), u.id === me.id ? h('span', { class: 'badge badge-info', style: 'margin-inline-start:6px' }, 'شما') : null); } },
         { label: 'ایمیل', render: function (u) { return h('span', { class: 'ltr' }, u.email); } },
-        { label: 'موبایل', render: function (u) { return h('span', { class: 'ltr' }, u.phone || '—'); } },
+        { label: 'موبایل', render: function (u) { return h('span', { class: 'ltr' }, u.phone || u.contactPhone || '—'); } },
         { label: 'نقش', render: function (u) { return isOwner && u.id !== me.id ? roleSelect(u) : S.ui.statusBadge('role', u.role); } },
         { label: 'وضعیت', render: function (u) {
           var b = h('span', { class: 'badge ' + (u.active ? 'badge-success' : 'badge-danger') }, u.active ? 'فعال' : 'غیرفعال');
@@ -117,7 +117,7 @@
         body.replaceChildren(h('dl', { class: 'kv' },
           h('dt', null, 'نام'), h('dd', null, x.name),
           h('dt', null, 'ایمیل'), h('dd', { class: 'ltr' }, x.email),
-          h('dt', null, 'موبایل'), h('dd', { class: 'ltr' }, x.phone || '—'),
+          h('dt', null, 'موبایل'), h('dd', { class: 'ltr' }, x.phone || x.contactPhone || '—'),
           h('dt', null, 'شهر'), h('dd', null, x.city || '—'),
           h('dt', null, 'آدرس'), h('dd', null, x.address || '—'),
           h('dt', null, 'کد پستی'), h('dd', { class: 'ltr' }, x.postalCode || '—'),

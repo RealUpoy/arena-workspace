@@ -40,7 +40,7 @@ router.get('/users', (req, res) => {
   if (ROLES.includes(req.query.role)) list = list.filter((u) => u.role === req.query.role);
   if (req.query.status === 'active') list = list.filter((u) => u.active);
   if (req.query.status === 'inactive') list = list.filter((u) => !u.active);
-  if (q) list = list.filter((u) => fa(u.name).includes(q) || u.email.includes(q) || (u.phone && u.phone.includes(digits(q))));
+  if (q) list = list.filter((u) => fa(u.name).includes(q) || u.email.includes(q) || (u.phone && u.phone.includes(digits(q))) || (u.contactPhone && u.contactPhone.includes(digits(q))));
   list = list.map(withLogin).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   ok(res, paginate(list, page, limit));
 });

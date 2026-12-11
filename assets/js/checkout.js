@@ -145,7 +145,7 @@
   function prefill() {
     var u = S.auth.user;
     field('address.fullName').value = u.name || '';
-    field('address.phone').value = u.phone || '';
+    field('address.phone').value = u.phone || u.contactPhone || '';
     field('address.city').value = u.city || '';
     field('address.address').value = u.address || '';
     field('address.postalCode').value = u.postalCode || '';
@@ -256,7 +256,7 @@
       if (err.status === 401) { S.ui.toast('نشست شما منقضی شده است. دوباره وارد شوید.', { type: 'warning' }); setTimeout(function () { S.auth.requireLogin(); }, 600); return; }
       if (err.code === 'GATEWAY_ERROR' || err.code === 'GATEWAY_UNAVAILABLE' || err.code === 'COUPON_INVALID' || err.code === 'AMOUNT_TOO_LOW') { S.ui.toast(err.message, { type: 'error' }); loadExtras(); return; }
       if (err.code === 'INSUFFICIENT_BALANCE') { S.ui.toast('موجودی کیف پول برای پرداخت این سفارش کافی نیست. از روش دیگری استفاده کنید.', { type: 'warning' }); return; }
-      if (err.code === 'PHONE_NOT_VERIFIED') { S.ui.toast(err.message, { type: 'warning' }); setTimeout(function () { location.href = '/profile.html#h-contact'; }, 1200); return; }
+      if (err.code === 'CONTACT_NOT_VERIFIED' || err.code === 'PHONE_NOT_VERIFIED') { S.ui.toast(err.message, { type: 'warning' }); setTimeout(function () { location.href = '/profile.html#h-contact'; }, 1200); return; }
       if (err.code === 'PASSWORD_CHANGE_REQUIRED') { location.href = '/profile.html?pw=1'; return; }
       if (err.code === 'CART_INVALID') {
         var msgs = Array.isArray(err.details) ? err.details.map(S.cart.issueText) : ['سبد خرید با موجودی فعلی همخوانی نداشت.'];

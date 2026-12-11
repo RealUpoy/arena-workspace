@@ -41,8 +41,10 @@ router.post('/', ah(async (req, res) => {
   if (!['wallet', 'gateway', 'dev_simulated'].includes(method)) throw new HttpError(400, 'VALIDATION', 'روش پرداخت نامعتبر است.', { paymentMethod: 'نامعتبر' });
   if (method === 'dev_simulated') { const m = payments.getMethod('dev_simulated'); if (!m || !m.enabled) throw new HttpError(503, 'PAYMENT_UNAVAILABLE', m ? m.reason : 'روش پرداخت در دسترس نیست.'); }
   const user = db.peek('users').find((u) => u.id === req.user.id);
-  // شرط خرید: شماره موبایل «تأییدشده» با OTP (شماره تأییدنشده کافی نیست)
-  if (!user.phone || !user.phoneVerified) throw new HttpError(403, 'PHONE_NOT_VERIFIED', 'برای ثبت سفارش ابتدا شماره موبایل خود را در پروفایل اضافه و تأیید کنید.');
+  // شرط خرید: شماره موبایل تأییدشده یا ایمیل تأییدشده با OTP (نیازی به تأیید هر دو نیست)
+  const hasVerifiedPhone = Boolean(user.phone && user.phoneVerified);
+  const hasVerifiedEmail = Boolean(user.email && user.emailVerified);
+  if (!hasVerifiedPhone && !hasVerifiedEmail) throw new HttpError(403, 'CONTACT_NOT_VERIFIED', 'برای ثبت سفارش باید ایمیل یا شماره موبایل شما تأیید شده باشد.');
 
   const { order, payment, duplicate } = await db.transaction(['orders', 'products', 'notifications', 'wallets', 'wallet_ledger', 'gateways', 'payments', 'coupons', 'coupon_usages'], (d) => {
     if (input.requestId) { // جلوگیری از ثبت دوباره با دوبار کلیک
@@ -59,7 +61,7 @@ router.post('/', ah(async (req, res) => {
     const pay = q.payment; const t = nowIso();
     const o = {
       id: newOrderId(d.orders), ...(input.requestId ? { requestId: input.requestId } : {}),
-      customerId: req.user.id, customerSnapshot: { name: user.name, email: user.email, phone: user.phone || '' },
+      customerId: req.user.id, customerSnapshot: { name: user.name, email: user.email, phone: user.phone || user.contactPhone || input.address.phone || '' },
       items: q.lines.map((l) => ({ productId: l.productId, name: l.name, slug: l.slug, image: l.image, unitPrice: l.unitPrice, discountPercent: l.discountPercent, unitFinal: l.unitFinal, quantity: l.quantity, lineTotal: l.lineTotal, couponShare: l.couponShare, commissionBps: l.commissionBps, commissionAmount: l.commissionAmount })),
       shippingAddress: input.address,
       shippingMethod: { id: q.shippingMethod.id, name: q.shippingMethod.name, cost: q.shipping },

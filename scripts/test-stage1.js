@@ -190,9 +190,9 @@ async function login(identifier, jar = {}) {
   });
 
   console.log('بازیابی و مدیریت');
-  const owner = { id: 'u_owner_t', name: 'Owner', email: 'owner@zenithx.test', phone: '', city: '', address: '', postalCode: '', passwordHash: await hashPassword('OwnerPass123'), role: 'owner', active: true, emailVerified: true, phoneVerified: false, createdAt: new Date().toISOString() };
+  const owner = { id: 'u_owner_t', name: 'Owner', email: 'owner@example.test', phone: '', city: '', address: '', postalCode: '', passwordHash: await hashPassword('OwnerPass123'), role: 'owner', active: true, emailVerified: true, phoneVerified: false, createdAt: new Date().toISOString() };
   await db.transaction(['users'], (d) => { d.users.push(owner); });
-  const jarO = {}; await call('POST', '/api/auth/login', { identifier: 'owner@zenithx.test', password: 'OwnerPass123' }, jarO);
+  const jarO = {}; await call('POST', '/api/auth/login', { identifier: 'owner@example.test', password: 'OwnerPass123' }, jarO);
   await t('ورود با رمز برای حساب قدیمی/مدیر کار می‌کند؛ حساب بدون رمز با رمز وارد نمی‌شود', async () => {
     assert((await call('GET', '/api/auth/me', undefined, jarO)).json.data.user.role === 'owner');
     const r = await call('POST', '/api/auth/login', { identifier: '09121234567', password: 'anything123' }, {}); assert.strictEqual(r.status, 401);
@@ -229,7 +229,7 @@ async function login(identifier, jar = {}) {
     const jar = { cookie: jarO.cookie }; assert.strictEqual((await call('POST', '/api/admin/users/' + phoneUser.id + '/revoke-sessions', {}, jar)).status, 403);
   });
   await t('سرویس ایمیل: خطای SMTP جزئیات/اعتبارنامه را فاش نمی‌کند', async () => {
-    mail.setTransport({ sendMail: async () => { throw new Error('535 auth failed user=info@zenithx.ir pass=SECRET123'); } });
+    mail.setTransport({ sendMail: async () => { throw new Error('535 auth failed user=info@example.com pass=SECRET123'); } });
     let err; try { await mail.sendMail({ to: 'a@b.co', subject: 's', lines: ['x'] }); } catch (e) { err = e; }
     assert(err && !/SECRET123|535/.test(err.message) && err.code === 'MAIL_SEND_FAILED');
   });

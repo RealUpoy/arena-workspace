@@ -55,7 +55,7 @@ async function sendMail({ to, subject, title, lines, highlight, footer, text }) 
 }
 
 const sendOtpEmail = (to, code, minutes) => sendMail({
-  to, subject: 'کد ورود Zenithx', title: 'کد ورود به Zenithx',
+  to, subject: 'کد تأیید ورود', title: 'کد تأیید ورود',
   lines: [`کد تأیید شما تا ${minutes} دقیقه معتبر است. آن را با هیچ‌کس به اشتراک نگذارید.`], highlight: code,
 });
 

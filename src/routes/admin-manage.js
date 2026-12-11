@@ -157,7 +157,7 @@ router.post('/users/:id/recover', requireRole('owner'), ah(async (req, res) => {
   await sessions.destroyForUser(u.id);
   let notified = false;
   if (u.email && u.emailVerified) {
-    try { await mail.sendMail({ to: u.email, subject: 'بازیابی حساب Zenithx', title: 'بازیابی حساب', lines: ['برای امنیت حساب شما، تمام نشست‌های فعال بسته شد.', 'برای ورود دوباره، از صفحه ورود کد تأیید (پیامک/ایمیل) دریافت کنید.'] }); notified = true; } catch { notified = false; }
+    try { await mail.sendMail({ to: u.email, subject: 'بازیابی حساب کاربری', title: 'بازیابی حساب', lines: ['برای امنیت حساب شما، تمام نشست‌های فعال بسته شد.', 'برای ورود دوباره، از صفحه ورود کد تأیید (پیامک/ایمیل) دریافت کنید.'] }); notified = true; } catch { notified = false; }
   }
   await audit.log(req.user.id, 'admin.recover_account', u.id, { notified });
   notify.push(u.id, { ...notify.SECURITY, title: 'بازیابی حساب توسط مدیر انجام شد', body: 'نشست‌ها بسته شد؛ با کد تأیید دوباره وارد شوید.' });
@@ -172,7 +172,7 @@ router.post('/users/:id/temp-password', requireRole('owner'), ah(async (req, res
   const pick = (chars, n) => Array.from({ length: n }, () => chars[crypto.randomInt(chars.length)]).join('');
   const temp = pick('ABCDEFGHJKLMNPQRSTUVWXYZ', 4) + pick('abcdefghjkmnpqrstuvwxyz', 4) + pick('23456789', 4);
   const hash = await hashPassword(temp);
-  try { await mail.sendMail({ to: u.email, subject: 'رمز موقت Zenithx', title: 'رمز موقت', lines: ['رمز موقت شما:', 'پس از ورود باید رمز جدید انتخاب کنید.'], highlight: temp }); }
+  try { await mail.sendMail({ to: u.email, subject: 'رمز موقت حساب کاربری', title: 'رمز موقت', lines: ['رمز موقت شما:', 'پس از ورود باید رمز جدید انتخاب کنید.'], highlight: temp }); }
   catch { throw new HttpError(502, 'MAIL_FAILED', 'ارسال ایمیل ناموفق بود؛ رمز تغییر نکرد.'); }
   await db.transaction(['users', 'audit_log'], (d) => { const x = d.users.find((y) => y.id === u.id); x.passwordHash = hash; x.mustChangePassword = true; x.updatedAt = nowIso(); audit.add(d, req.user.id, 'admin.temp_password', u.id, {}); });
   await sessions.destroyForUser(u.id);

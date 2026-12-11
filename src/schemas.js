@@ -120,7 +120,7 @@ const validators = {
 };
 
 const defaultSettings = () => ({
-  storeName: 'Zenithx',
+  storeName: 'فروشگاه نمونه',
   currency: 'تومان',
   freeShippingThreshold: 3000000,
   shippingMethods: [

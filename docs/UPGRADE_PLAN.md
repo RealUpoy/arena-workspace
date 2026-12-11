@@ -26,11 +26,11 @@
 | 3 Wallet & ledger | done, tested |
 | 4 Payments (dynamic gateways, per-gateway fee, Zarinpal adapter, top-up, mixed payment, coupons, product commission, journaled DB commit) | done, tested with mocked provider + real Chromium; real sandbox NOT run |
 | 5 Security hardening, image optimization (sharp), SEO (sitemap/robots/meta/schema), owner-editable sanitized terms page | **not started** |
-| 6 Integration, regression, final complete ZIP `Zenithx-Final-Complete-Project.zip` | not started |
+| 6 Integration, regression, final complete ZIP `Store-Final-Complete-Project.zip` | not started |
 
 
 ## Status after Stage 5
-Stage 5 done: security review + fixes/tests, owner-editable sanitized Terms page, SEO (robots/sitemap/canonical/OG/JSON-LD/noindex/404), image optimization with sharp (+backfill), login performance measurement and fix. Stage 6 (final regression, remaining docs, `Zenithx-Final-Complete-Project.zip`) not started.
+Stage 5 done: security review + fixes/tests, owner-editable sanitized Terms page, SEO (robots/sitemap/canonical/OG/JSON-LD/noindex/404), image optimization with sharp (+backfill), login performance measurement and fix. Stage 6 (final regression, remaining docs, `Store-Final-Complete-Project.zip`) not started.
 
 
 ## Status after Stage 6

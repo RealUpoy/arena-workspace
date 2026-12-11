@@ -11,7 +11,7 @@ Secrets live ONLY in the hosting environment (never in the repo/ZIP). `npm run c
 | OTP_HMAC_SECRET | **yes (prod)** | >=16 random chars; HMAC key for OTP storage |
 | OTP_TTL_SECONDS, OTP_LENGTH, OTP_MAX_ATTEMPTS, OTP_RESEND_COOLDOWN_SECONDS, OTP_MAX_PER_TARGET_PER_HOUR, OTP_MAX_PER_IP_PER_HOUR | no | OTP tuning |
 | MELIPAYAMAK_OTP_URL, MELIPAYAMAK_API_TOKEN | for SMS | Melipayamak OTP adapter (not verified against the real service) |
-| SMTP_HOST=mail.chabookan.ir, SMTP_PORT=587, SMTP_SECURE=false, SMTP_REQUIRE_TLS=true, SMTP_USER=info@zenithx.ir, SMTP_PASSWORD, SMTP_FROM_EMAIL, SMTP_FROM_NAME | for email | STARTTLS SMTP |
+| SMTP_HOST=smtp.example.com, SMTP_PORT=587, SMTP_SECURE=false, SMTP_REQUIRE_TLS=true, SMTP_USER=info@example.com, SMTP_PASSWORD, SMTP_FROM_EMAIL, SMTP_FROM_NAME | for email | STARTTLS SMTP |
 | **GATEWAY_ENCRYPTION_KEY** | **yes** | >=32 random chars; encrypts gateway credentials at rest (AES-256-GCM). Back it up safely. |
 | PAYMENT_EXPIRY_MINUTES | no (30) | age after which a pending payment is verified/expired by the sweeper |
 | GATEWAY_MAX_FEE_PERCENT | no (50) | upper bound accepted for a gateway fee |

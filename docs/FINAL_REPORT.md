@@ -32,7 +32,7 @@
 * Other providers (Saman Payment, Saman Bank, Torob Pay, Snapp Pay): no adapter; cannot be activated.
 
 ## 4. Archives (in outputs)
-`Zenithx-ZIP01-Auth-OTP.zip`, `Zenithx-ZIP02-Tickets-Notifications.zip`, `Zenithx-ZIP03-Wallet-Ledger.zip` (stage overlays), `Zenithx-Stage4-Payment-System.zip`, `Zenithx-Stage5-Security-SEO-Performance.zip` (complete project snapshots), and **`Zenithx-Final-Complete-Project.zip`** (complete final project; it also serves as the Stage 6 deliverable - no separate overlay was made).
+`Store-ZIP01-Auth-OTP.zip`, `Store-ZIP02-Tickets-Notifications.zip`, `Store-ZIP03-Wallet-Ledger.zip` (stage overlays), `Store-Stage4-Payment-System.zip`, `Store-Stage5-Security-SEO-Performance.zip` (complete project snapshots), and **`Store-Final-Complete-Project.zip`** (complete final project; it also serves as the Stage 6 deliverable - no separate overlay was made).
 
 ## 5. Deployment commands
 ```

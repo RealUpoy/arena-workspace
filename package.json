@@ -2,7 +2,7 @@
   "name": "persian-store",
   "version": "1.0.0",
   "private": true,
-  "description": "Zenithx.ir — فروشگاه اینترنتی فارسی (RTL) — Express + دیتابیس JSON",
+  "description": "فروشگاه اینترنتی فارسی (RTL) — Express + دیتابیس JSON",
   "main": "server.js",
   "engines": {
     "node": ">=18"

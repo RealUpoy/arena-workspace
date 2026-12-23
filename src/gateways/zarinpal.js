@@ -1,21 +1,23 @@
 'use strict';
 /*
-  آداپتور زرین‌پال (REST v4):
-  - درخواست پرداخت: POST /pg/v4/payment/request.json  (مبلغ به ریال، amount * 10 از currency.js)
-  - صفحه پرداخت:     {base}/pg/StartPay/{authority}
-  - تأیید پرداخت:    POST /pg/v4/payment/verify.json   (code 100 = جدید، 101 = قبلاً تأیید شده)
-  - استعلام وضعیت:   POST /pg/v4/payment/inquiry.json  (برای آشتی پرداخت‌های معلق)
-  - حالت sandbox از زیردامنه رسمی sandbox.zarinpal.com استفاده می‌کند.
+  آداپتور زرین‌پال با کتابخانه رسمی zarinpal-node-sdk (فقط حالت واقعی / production):
+  - درخواست پرداخت: zarinpal.payments.create  (POST /pg/v4/payment/request.json، مبلغ به ریال از currency.js)
+  - صفحه پرداخت:     zarinpal.payments.getRedirectUrl(authority) -> https://payment.zarinpal.com/pg/StartPay/{authority}
+  - تأیید پرداخت:    zarinpal.verifications.verify (POST /pg/v4/payment/verify.json، code 100 = جدید، 101 = قبلاً تأیید شده)
+  - استعلام وضعیت:   zarinpal.inquiries.inquire    (POST /pg/v4/payment/inquiry.json)
+  سرویس sandbox حذف شده و فقط درگاه واقعی (https://payment.zarinpal.com) استفاده می‌شود.
   اسرار هرگز لاگ نمی‌شوند؛ خطاهای موقت (شبکه/5xx/timeout) در verifyPayment به صورت transient_error برمی‌گردند.
 */
+const ZarinPal = require('zarinpal-node-sdk');
 const { tomanToRial, rialToToman } = require('./currency');
 
 let cfg = {};
 try { cfg = require('../config'); } catch (_) { /* سازگار با تست مستقل */ }
 
-let _fetch = (...a) => global.fetch(...a);
+const DEFAULT_FETCH = (...a) => global.fetch(...a);
+let _fetch = null;
 function setFetch(fn) {
-  _fetch = typeof fn === 'function' ? fn : ((...a) => global.fetch(...a));
+  _fetch = typeof fn === 'function' ? fn : null;
 }
 
 class GatewayError extends Error {
@@ -27,11 +29,17 @@ class GatewayError extends Error {
   }
 }
 
-const HOST = {
-  production: { api: 'https://payment.zarinpal.com/pg/v4/payment', pay: 'https://payment.zarinpal.com/pg/StartPay' },
-  sandbox: { api: 'https://sandbox.zarinpal.com/pg/v4/payment', pay: 'https://sandbox.zarinpal.com/pg/StartPay' },
-};
-const pickHost = (mode) => HOST[mode === 'sandbox' ? 'sandbox' : 'production'];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const AUTH_RE = /^[AS][0-9a-zA-Z]{35}$/;
+
+function normMobile(raw) {
+  if (!raw) return '';
+  let s = String(raw).trim().replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x06f0)).replace(/[\s\-()]/g, '');
+  if (s.startsWith('+98')) s = '0' + s.slice(3);
+  else if (s.startsWith('0098')) s = '0' + s.slice(4);
+  else if (s.startsWith('98') && s.length === 12) s = '0' + s.slice(2);
+  return /^09\d{9}$/.test(s) ? s : '';
+}
 
 function extractError(json) {
   if (!json || typeof json !== 'object') return { code: null, message: '' };
@@ -48,63 +56,105 @@ function cleanDetail(json, secret) {
   return t.replace(/[\r\n]+/g, ' ').slice(0, 160);
 }
 
-async function postJson(url, body, secret, fetchFn) {
-  const doFetch = fetchFn || _fetch;
-  let lastErr;
-  for (let i = 0; i < 2; i++) {
+function makeAxiosFetchAdapter(doFetch) {
+  return async (config) => {
+    const fullUrl = new URL(config.url || '', config.baseURL || 'https://payment.zarinpal.com').toString();
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 10000);
+    const timeoutMs = Number(config.timeout) > 0 ? Number(config.timeout) : 10000;
+    const timer = setTimeout(() => ac.abort(), timeoutMs);
+    const headers = config.headers && typeof config.headers.toJSON === 'function' ? config.headers.toJSON() : { ...(config.headers || {}) };
+    const body = config.data === undefined || config.data === null ? undefined : (typeof config.data === 'string' ? config.data : JSON.stringify(config.data));
     try {
-      const res = await doFetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(body),
+      const res = await doFetch(fullUrl, {
+        method: String(config.method || 'POST').toUpperCase(),
+        headers,
+        body,
         signal: ac.signal,
       });
       clearTimeout(timer);
-      let json = null;
-      try { json = await res.json(); } catch { /* غیر JSON */ }
-      if (res.status >= 500) {
-        lastErr = new GatewayError('GW_UPSTREAM', 'خطا در ارتباط با درگاه پرداخت.', cleanDetail(json, secret) || 'HTTP ' + res.status, true);
-        continue;
+      let data = null;
+      try { data = await res.json(); } catch { /* غیر JSON */ }
+      if (res.status >= 400) {
+        const err = new Error('Request failed with status code ' + res.status);
+        err.isAxiosError = true;
+        err.response = { status: res.status, data, headers: {}, config };
+        throw err;
       }
-      if (!json || typeof json !== 'object') {
-        throw new GatewayError('GW_BAD_RESPONSE', 'پاسخ نامعتبر از درگاه پرداخت.', 'HTTP ' + res.status, false);
-      }
-      return { status: res.status, json };
+      return { data, status: res.status, statusText: String(res.status), headers: {}, config };
     } catch (e) {
       clearTimeout(timer);
+      throw e;
+    }
+  };
+}
+
+function createSdk(merchant, fetchFn) {
+  const zp = new ZarinPal({ merchantId: merchant, sandbox: false });
+  zp.httpClient.defaults.timeout = 10000;
+  const customFetch = typeof fetchFn === 'function' ? fetchFn : _fetch;
+  if (customFetch && customFetch !== DEFAULT_FETCH) {
+    zp.httpClient.defaults.adapter = makeAxiosFetchAdapter(customFetch);
+  }
+  return zp;
+}
+
+async function runSdkCall(fn, secret) {
+  let lastErr;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const json = await fn();
+      if (!json || typeof json !== 'object') {
+        throw new GatewayError('GW_BAD_RESPONSE', 'پاسخ نامعتبر از درگاه پرداخت.', 'invalid_json', false);
+      }
+      return { status: 200, json };
+    } catch (e) {
       if (e instanceof GatewayError) {
         if (!e.retryable) throw e;
         lastErr = e;
         continue;
       }
-      lastErr = new GatewayError('GW_NETWORK', 'عدم دسترسی به درگاه پرداخت.', e && e.name === 'AbortError' ? 'timeout' : 'network', true);
+      if (e && e.response) {
+        const st = Number(e.response.status) || 500;
+        const json = e.response.data;
+        if (st >= 500) {
+          lastErr = new GatewayError('GW_UPSTREAM', 'خطا در ارتباط با درگاه پرداخت.', cleanDetail(json, secret) || 'HTTP ' + st, true);
+          continue;
+        }
+        if (json && typeof json === 'object') return { status: st, json };
+        throw new GatewayError('GW_BAD_RESPONSE', 'پاسخ نامعتبر از درگاه پرداخت.', 'HTTP ' + st, false);
+      }
+      const msg = String((e && e.message) || '');
+      // خطای اعتبارسنجی داخلی SDK نباید تکرار یا خطای شبکه محسوب شود
+      if (/^Invalid |^Amount must|^Limit must|^Offset must|^Terminal ID|^Session ID|^Wage /.test(msg)) {
+        throw new GatewayError('GW_VALIDATION', 'مقادیر ارسالی به درگاه معتبر نیست.', secret ? msg.split(secret).join('***') : msg, false);
+      }
+      const isTimeout = e && (e.name === 'AbortError' || e.code === 'ECONNABORTED');
+      lastErr = new GatewayError('GW_NETWORK', 'عدم دسترسی به درگاه پرداخت.', isTimeout ? 'timeout' : 'network', true);
     }
   }
   throw lastErr || new GatewayError('GW_NETWORK', 'عدم دسترسی به درگاه پرداخت.', '', true);
 }
 
-async function createPayment({ credentials, mode, amountToman, callbackUrl, description, user, metadata }, fetchFn) {
+async function createPayment({ credentials, amountToman, callbackUrl, description, user, metadata }, fetchFn) {
   const merchant = String((credentials && credentials.merchantId) || '').trim();
   if (!merchant) throw new GatewayError('GW_CONFIG', 'کد پذیرنده (Merchant ID) تنظیم نشده است.', '');
-  const h = pickHost(mode);
+  const cb = String(callbackUrl || '').trim();
+  if (!/^https?:\/\/.+/.test(cb)) throw new GatewayError('GW_CONFIG', 'آدرس بازگشت (PUBLIC_URL) تنظیم نشده یا نامعتبر است.', '');
   const rial = tomanToRial(amountToman);
+  const zp = createSdk(merchant, fetchFn);
+  const metaSrc = metadata || user || {};
+  const mobile = normMobile(metaSrc.mobile);
+  const rawEmail = metaSrc.email ? String(metaSrc.email).trim().toLowerCase() : '';
+  const email = EMAIL_RE.test(rawEmail) ? rawEmail : '';
   const payload = {
-    merchant_id: merchant,
     amount: rial,
     currency: 'IRR',
-    callback_url: callbackUrl,
+    callback_url: cb,
     description: String(description || 'پرداخت سفارش فروشگاه').slice(0, 250),
+    ...(mobile ? { mobile } : {}),
+    ...(email ? { email } : {}),
   };
-  const metaSrc = metadata || user;
-  if (metaSrc && (metaSrc.mobile || metaSrc.email || metaSrc.order_id)) {
-    payload.metadata = {};
-    if (metaSrc.mobile) payload.metadata.mobile = String(metaSrc.mobile);
-    if (metaSrc.email) payload.metadata.email = String(metaSrc.email);
-    if (metaSrc.order_id) payload.metadata.order_id = String(metaSrc.order_id);
-  }
-  const { status, json } = await postJson(h.api + '/request.json', payload, merchant, fetchFn);
+  const { status, json } = await runSdkCall(() => zp.payments.create(payload), merchant);
   if (status < 200 || status >= 300) {
     throw new GatewayError('GW_REJECTED', 'درگاه درخواست پرداخت را تأیید نکرد.', cleanDetail(json, merchant) || 'HTTP ' + status);
   }
@@ -114,25 +164,24 @@ async function createPayment({ credentials, mode, amountToman, callbackUrl, desc
   }
   return {
     authority: d.authority,
-    redirectUrl: `${h.pay}/${encodeURIComponent(d.authority)}`,
+    redirectUrl: zp.payments.getRedirectUrl(d.authority),
     fee: d.fee ? rialToToman(d.fee) : 0,
   };
 }
 
-async function verifyPayment({ credentials, mode, authority, amountToman, expectedAmountToman }, fetchFn) {
+async function verifyPayment({ credentials, authority, amountToman, expectedAmountToman }, fetchFn) {
   const merchant = String((credentials && credentials.merchantId) || '').trim();
   if (!merchant) return { status: 'transient_error', code: 'GW_CONFIG' };
-  const h = pickHost(mode);
+  const auth = String(authority || '').trim();
+  if (!AUTH_RE.test(auth)) return { status: 'failed', code: 'INVALID_AUTHORITY', detail: 'authority نامعتبر است' };
   const expectedToman = amountToman !== undefined ? amountToman : expectedAmountToman;
   const expectedRial = tomanToRial(expectedToman);
+  const zp = createSdk(merchant, fetchFn);
   let res;
   try {
-    res = await postJson(h.api + '/verify.json', {
-      merchant_id: merchant,
-      amount: expectedRial,
-      authority: String(authority || ''),
-    }, merchant, fetchFn);
+    res = await runSdkCall(() => zp.verifications.verify({ amount: expectedRial, authority: auth }), merchant);
   } catch (e) {
+    if (e && e.code === 'GW_VALIDATION') return { status: 'failed', code: 'GW_VALIDATION', detail: e.detail || '' };
     return { status: 'transient_error', code: (e && e.code) || 'GW_NETWORK' };
   }
   const { status, json } = res;
@@ -156,37 +205,48 @@ async function verifyPayment({ credentials, mode, authority, amountToman, expect
   };
 }
 
-async function inquirePayment({ credentials, mode, authority }, fetchFn) {
+async function inquirePayment({ credentials, authority }, fetchFn) {
   const merchant = String((credentials && credentials.merchantId) || '').trim();
   if (!merchant) return { status: 'transient_error', code: 'GW_CONFIG' };
-  const h = pickHost(mode);
+  const auth = String(authority || '').trim();
+  if (!AUTH_RE.test(auth)) return { status: 'failed', code: 'INVALID_AUTHORITY' };
+  const zp = createSdk(merchant, fetchFn);
   try {
-    const { status, json } = await postJson(h.api + '/inquiry.json', {
-      merchant_id: merchant,
-      authority: String(authority || ''),
-    }, merchant, fetchFn);
+    const { status, json } = await runSdkCall(() => zp.inquiries.inquire({ authority: auth }), merchant);
     if (status < 200 || status >= 300) return { status: 'failed', code: 'HTTP_' + status };
-    const st = json && json.data && json.data.status;
-    return { status: typeof st === 'string' ? st : '', rawCode: json && json.data && json.data.code };
+    const d = (json && json.data) || {};
+    const raw = typeof d.status === 'string' ? d.status.toUpperCase() : '';
+    const norm = (raw === 'VERIFIED' || raw === 'PAID') ? 'verified'
+      : raw === 'IN_BANK' ? 'pending'
+      : (raw === 'FAILED' || raw === 'REVERSED') ? 'failed'
+      : raw.toLowerCase();
+    return {
+      status: norm,
+      rawStatus: raw,
+      refId: d.ref_id !== undefined && d.ref_id !== null ? String(d.ref_id) : '',
+      rawCode: d.code,
+    };
   } catch (e) {
+    if (e && e.code === 'GW_VALIDATION') return { status: 'failed', code: 'GW_VALIDATION' };
     return { status: 'transient_error', code: (e && e.code) || 'GW_NETWORK' };
   }
 }
 
 function parseCallback(req) {
-  const q = (req && req.query) || {};
-  const b = (req && req.body) || {};
+  const r = req && typeof req === 'object' ? req : {};
+  const q = r.query && typeof r.query === 'object' ? r.query : (r.Authority !== undefined || r.authority !== undefined || r.Status !== undefined || r.status !== undefined ? r : {});
+  const b = r.body && typeof r.body === 'object' ? r.body : {};
   const authority = String(q.Authority || q.authority || b.Authority || b.authority || '').trim();
   const status = String(q.Status || q.status || b.Status || b.status || '').trim();
   return { authority, ok: status.toUpperCase() === 'OK' };
 }
 
-async function testConfig({ credentials, mode }, fetchFn) {
+async function testConfig({ credentials }, fetchFn) {
   const base = String(cfg.PUBLIC_URL || '').trim().replace(/\/+$/, '');
-  const callbackUrl = base ? `${base}/api/payments/callback/test` : 'https://example.com/api/payments/callback/test';
+  const callbackUrl = base && /^https?:\/\//i.test(base) ? `${base}/api/payments/callback/test` : 'https://example.com/api/payments/callback/test';
   try {
-    const r = await createPayment({ credentials, mode, amountToman: 10000, callbackUrl, description: 'آزمایش اتصال درگاه' }, fetchFn);
-    return { ok: true, message: 'اتصال با درگاه برقرار شد (Authority: ' + r.authority.slice(0, 8) + '…).' };
+    const r = await createPayment({ credentials, amountToman: 10000, callbackUrl, description: 'آزمایش اتصال درگاه' }, fetchFn);
+    return { ok: true, message: 'اتصال با درگاه واقعی زرین‌پال برقرار شد (Authority: ' + r.authority.slice(0, 8) + '…).' };
   } catch (e) {
     return { ok: false, message: (e && e.message) || 'اتصال به درگاه پرداخت برقرار نشد.' };
   }

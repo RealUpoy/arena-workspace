@@ -48,7 +48,7 @@
               <div class="form-error" data-form-error role="alert" tabindex="-1" hidden></div>
               <div class="form-grid">
                 <div class="field"><label for="p-name">نام و نام خانوادگی<span class="req" aria-hidden="true">*</span></label><input class="input" id="p-name" name="name" autocomplete="name" maxlength="60" required aria-describedby="e-p-name"><p class="field-error" id="e-p-name" data-error-for="name"></p></div>
-                <div class="field"><label for="p-email">ایمیل</label><input class="input input-ltr readonly" id="p-email" name="email" type="email" readonly aria-describedby="h-email"><p class="field-hint" id="h-email">ایمیل پس از ثبت‌نام قابل تغییر نیست.</p></div>
+                <div class="field"><label for="p-email">ایمیل</label><input class="input input-ltr readonly" id="p-email" name="email" type="email" readonly aria-describedby="h-email"><p class="field-hint" id="h-email">برای افزودن یا تغییر ایمیل از بخش «شماره موبایل و ایمیل» در پایین صفحه اقدام کنید.</p></div>
                 <div class="field"><label for="p-phone">شماره موبایل</label><input class="input input-ltr" id="p-phone" name="phone" readonly type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="09123456789" aria-describedby="e-p-phone h-p-phone"><p class="field-hint" id="h-p-phone"></p><p class="field-error" id="e-p-phone" data-error-for="phone"></p></div>
                 <div class="field"><label for="p-city">شهر</label><input class="input" id="p-city" name="city" autocomplete="address-level2" maxlength="60" aria-describedby="e-p-city"><p class="field-error" id="e-p-city" data-error-for="city"></p></div>
                 <div class="field full"><label for="p-address">آدرس</label><textarea class="textarea" id="p-address" name="address" autocomplete="street-address" maxlength="300" rows="3" aria-describedby="e-p-address"></textarea><p class="field-error" id="e-p-address" data-error-for="address"></p></div>
@@ -63,7 +63,7 @@
             <p class="small muted" id="contact-state" aria-live="polite"></p>
             <div class="form-error" data-form-error role="alert" tabindex="-1" hidden></div>
             <form id="contact-req-form" novalidate class="stack" style="max-width:460px">
-              <div class="field"><label for="c-id">شماره موبایل برای افزودن/تغییر</label><input class="input input-ltr" id="c-id" name="identifier" inputmode="tel" maxlength="254" placeholder="09123456789"><p class="field-error" data-error-for="identifier"></p></div>
+              <div class="field"><label for="c-id">شماره موبایل یا ایمیل برای افزودن/تغییر</label><input class="input input-ltr" id="c-id" name="identifier" inputmode="email" maxlength="254" placeholder="09123456789 یا example@gmail.com"><p class="field-error" data-error-for="identifier"></p></div>
               <button class="btn btn-secondary" type="submit" id="c-send">ارسال کد تأیید</button>
             </form>
             <form id="contact-code-form" novalidate class="stack" style="max-width:460px" hidden>

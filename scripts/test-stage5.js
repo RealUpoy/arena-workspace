@@ -153,7 +153,7 @@ function multipart(filename, mime, buf, field = 'image') {
     assert.strictEqual(r.status, 500); assert.strictEqual(r.json.error.code, 'INTERNAL'); assert(!/hunter2|home\/claude|at |stack/i.test(r.raw));
   });
   await t('Prototype pollution و ورودی‌های غیرعادی: هیچ 500 و هیچ آلودگی Object.prototype', async () => {
-    const evil = '{"__proto__":{"polluted":"yes"},"constructor":{"prototype":{"polluted2":"yes"}},"subject":"موضوع تست","message":"پیام","name":"x","percent":10,"code":"PPX1","active":true,"displayName":"نام درگاه","provider":"zarinpal","mode":"sandbox"}';
+    const evil = '{"__proto__":{"polluted":"yes"},"constructor":{"prototype":{"polluted2":"yes"}},"subject":"موضوع تست","message":"پیام","name":"x","percent":10,"code":"PPX1","active":true,"displayName":"نام درگاه","provider":"zarinpal","mode":"production"}';
     const reqs = [['PATCH', '/api/profile', A], ['POST', '/api/tickets', A], ['POST', '/api/admin/coupons', O], ['POST', '/api/admin/gateways', O], ['PATCH', '/api/admin/products/p_seo', O], ['POST', '/api/checkout/quote', A], ['PUT', '/api/admin/pages/terms', O]];
     for (const [m, u, who] of reqs) { const r = await call(m, u, evil, who, { contentType: 'application/json' }); assert(r.status < 500, `${m} ${u} -> ${r.status}`); }
     assert.strictEqual({}.polluted, undefined); assert.strictEqual({}.polluted2, undefined); assert.strictEqual(Object.prototype.polluted, undefined);
@@ -191,7 +191,7 @@ function multipart(filename, mime, buf, field = 'image') {
       d.tickets.push({ id: 't_idor', userId: 'u_a', subject: 's', category: 'general', priority: 'normal', status: 'open', createdAt: t0, updatedAt: t0, unreadForUser: false, unreadForStaff: true, messages: [{ id: 'm1', from: 'user', body: 'x', at: t0 }] });
       d.notifications.push({ id: 'n_idor', userId: 'u_a', type: 'x', title: 't', read: false, createdAt: t0 });
       d.withdrawals.push({ id: 'wd_idor', ref: 'WD-IDOR', userId: 'u_a', amount: 1, method: 'card', destination: '6037997000000019', holderName: 'x', status: 'pending', adminNote: '', trackingRef: '', createdAt: t0, updatedAt: t0, history: [] });
-      d.payments.push({ id: 'py_idor', ref: 'PAY-IDOR', userId: 'u_a', purpose: 'topup', orderId: null, gatewayId: 'g', provider: 'zarinpal', mode: 'sandbox', gatewaySnapshot: { id: 'g', provider: 'zarinpal', displayName: 'g', feeBps: 0 }, amounts: { orderTotal: 0, walletPortion: 0, externalBase: 1, feeBps: 0, feeAmount: 0, externalTotal: 1 }, status: 'created', errors: [], createdAt: t0, updatedAt: t0, expiresAt: t0 });
+      d.payments.push({ id: 'py_idor', ref: 'PAY-IDOR', userId: 'u_a', purpose: 'topup', orderId: null, gatewayId: 'g', provider: 'zarinpal', mode: 'production', gatewaySnapshot: { id: 'g', provider: 'zarinpal', displayName: 'g', feeBps: 0 }, amounts: { orderTotal: 0, walletPortion: 0, externalBase: 1, feeBps: 0, feeAmount: 0, externalTotal: 1 }, status: 'created', errors: [], createdAt: t0, updatedAt: t0, expiresAt: t0 });
     });
     const checks = [['GET', '/api/orders/' + OID], ['POST', '/api/orders/' + OID + '/cancel'], ['GET', '/api/tickets/t_idor'], ['POST', '/api/tickets/t_idor/messages'], ['POST', '/api/tickets/t_idor/close'], ['POST', '/api/notifications/n_idor/read'], ['POST', '/api/wallet/withdrawals/wd_idor/cancel'], ['GET', '/api/payments/PAY-IDOR'], ['POST', '/api/payments/PAY-IDOR/recheck']]; const bad = [];
     for (const [m, u] of checks) { const r = await call(m, u, m === 'GET' ? undefined : { body: 'x' }, B); if (r.status !== 404) bad.push(`${m} ${u} ${r.status}`); }

@@ -12,7 +12,8 @@ const target = (p, outcome) => (p && p.purpose === 'topup' ? `/wallet.html?pay=$
 // GET ‌/api/payments/callback/:ref?Authority=…&Status=… — Status فقط اطلاعاتی است و هرگز دلیل موفقیت نیست
 router.get('/callback/:ref', ah(async (req, res) => {
   const ref = String(req.params.ref || '').slice(0, 60);
-  const authority = typeof req.query.Authority === 'string' ? req.query.Authority.slice(0, 80) : '';
+  const rawAuth = req.query.Authority || req.query.authority;
+  const authority = typeof rawAuth === 'string' ? rawAuth.trim().slice(0, 80) : '';
   let r;
   try { r = await pay.handleCallback(ref, authority); } catch (e) { console.error('[payments] callback error:', e.code || e.message); r = { outcome: 'pending', payment: db.peek('payments').find((x) => x.ref === ref) }; }
   res.set('Cache-Control', 'no-store');

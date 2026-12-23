@@ -14,7 +14,10 @@
     var lbl = req ? req.querySelector('label[for="c-id"]') : null;
     var inp = $('c-id');
     if (lbl) lbl.textContent = allowEmail ? 'شماره موبایل یا ایمیل برای افزودن/تغییر' : 'شماره موبایل برای افزودن/تغییر';
-    if (inp) inp.setAttribute('inputmode', allowEmail ? 'email' : 'tel');
+    if (inp) {
+      inp.setAttribute('inputmode', allowEmail ? 'email' : 'tel');
+      inp.setAttribute('placeholder', allowEmail ? '09123456789 یا example@gmail.com' : '09123456789');
+    }
   }
 
   function asFieldError(err) {

@@ -74,7 +74,8 @@ async function request({ identifier, purpose = 'auth', ip = '', userId = null, s
         : 'ارسال کد پیامکی به این شماره ناموفق بود (ممکن است پیامک‌های خدماتی یا تبلیغاتی روی خط شما مسدود باشد). در صورت نیاز می‌توانید ایمیل خود را تأیید کنید.';
       throw new HttpError(502, 'OTP_SEND_FAILED', msg, { identifier: msg });
     }
-    throw new HttpError(502, 'OTP_SEND_FAILED', 'ارسال ایمیل تأیید ناموفق بود. چند لحظه بعد دوباره تلاش کنید.');
+    const emailMsg = 'ارسال ایمیل تأیید ناموفق بود. چند لحظه بعد دوباره تلاش کنید.';
+    throw new HttpError(502, 'OTP_SEND_FAILED', emailMsg, { identifier: emailMsg });
   }
   await db.transaction(['otp_challenges'], (d) => { const c = d.otp_challenges.find((x) => x.id === id); if (c) c.codeHmac = hmac(id, target, purpose, code); });
   return { sent: true, resendAfter: cfg.OTP_RESEND_COOLDOWN_SECONDS };

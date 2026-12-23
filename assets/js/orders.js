@@ -84,6 +84,7 @@
         ? 'این سفارش با «پرداخت آزمایشی» ثبت شده است؛ هیچ مبلغی دریافت نشده و وضعیت پرداخت «پرداخت‌نشده» است.'
         : 'پرداخت این سفارش هنوز تأیید نشده است.'));
     var ps = o.paymentSnapshot;
+    var gwPay = (o.payments || []).filter(function (x) { return x.method === 'gateway'; })[0];
     var payBox = ps ? h('div', { class: 'card' }, h('h2', { class: 'card-title' }, 'جزئیات مبالغ و پرداخت'), h('dl', { class: 'sum-list' },
       h('div', { class: 'sum-row' }, h('dt', null, 'روش پرداخت'), h('dd', null, ps.method === 'gateway' ? (ps.gatewayName || 'درگاه') : ps.method === 'wallet' ? 'کیف پول' : 'آزمایشی')),
       o.couponDiscount > 0 ? h('div', { class: 'sum-row' }, h('dt', null, 'کد تخفیف ' + (o.coupon ? o.coupon.code : '')), h('dd', { class: 'discount' }, S.fmt.price(o.couponDiscount))) : null,
@@ -91,7 +92,8 @@
       h('div', { class: 'sum-row' }, h('dt', null, 'جمع سفارش'), h('dd', null, S.fmt.price(o.total))),
       ps.walletPortion > 0 ? h('div', { class: 'sum-row' }, h('dt', null, 'پرداخت از کیف پول'), h('dd', null, S.fmt.price(ps.walletPortion))) : null,
       ps.method === 'gateway' ? h('div', { class: 'sum-row' }, h('dt', null, 'کارمزد درگاه' + (ps.feeBps > 0 ? ' (' + S.fmt.percent(ps.feeBps / 100) + ')' : '')), h('dd', null, ps.feeAmount > 0 ? S.fmt.price(ps.feeAmount) : 'ندارد')) : null,
-      ps.method === 'gateway' ? h('div', { class: 'sum-row total' }, h('dt', null, 'مبلغ پرداخت‌شده/قابل پرداخت از درگاه'), h('dd', null, S.fmt.price(ps.externalTotal))) : null)) : null;
+      ps.method === 'gateway' ? h('div', { class: 'sum-row total' }, h('dt', null, 'مبلغ پرداخت‌شده/قابل پرداخت از درگاه'), h('dd', null, S.fmt.price(ps.externalTotal))) : null,
+      gwPay && gwPay.ref ? h('div', { class: 'sum-row' }, h('dt', null, 'کد پیگیری بانکی'), h('dd', { class: 'ltr' }, gwPay.ref)) : null)) : null;
     var pendingBox = o.paymentStatus === 'pending' ? h('div', { class: 'alert alert-warning', role: 'status' }, S.icon('alert-triangle'), h('span', null, 'پرداخت این سفارش هنوز تأیید نشده است. اگر پرداخت را انجام داده‌اید چند لحظه صبر کنید. '),
       o.paymentRef ? h('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: function () { S.api.post('/api/payments/' + encodeURIComponent(o.paymentRef) + '/recheck', {}).then(function () { loadDetail(o.id); }).catch(function (e) { S.ui.toast(e.message, { type: 'error' }); }); } }, 'بررسی وضعیت پرداخت') : null) : null;
     var refundBox = o.refund && o.refund.status === 'completed'

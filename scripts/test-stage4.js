@@ -2,9 +2,8 @@
 /*
   تست‌های مرحله ۴ — نوع تست‌ها (صادقانه):
    • Integration (درون‌پروسه، HTTP واقعی روی اپ) با دیتابیس موقت
-   • «Mocked provider API»: آداپتور زرین‌پال با fetch جعلی. این‌ها «تست سندباکس واقعی زرین‌پال» نیستند.
+   • «Mocked provider API»: آداپتور زرین‌پال (zarinpal-node-sdk در حالت production) با fetch جعلی. این‌ها «تست تراکنش واقعی زرین‌پال» نیستند.
    • Unit: currency/fee/crypto
-  هیچ تست مرورگری یا سندباکس واقعی در این فایل نیست.
 */
 const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http'); const assert = require('assert');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'shop-s4-'));
@@ -59,6 +58,10 @@ zarinpal.setFetch(async (url, opts) => {
     if (zp.verified[a]) return resp({ data: { code: 101, message: 'Verified', ref_id: zp.verified[a], card_pan: '603799******9999' }, errors: [] });
     zp.verified[a] = 7000000 + zp.seq; return resp({ data: { code: 100, message: 'Verified', ref_id: zp.verified[a], card_pan: '603799******9999' }, errors: [] });
   }
+  if (p.endsWith('/inquiry.json')) {
+    if (zp.inquiry) return resp({ data: { code: 100, ...zp.inquiry }, errors: [] });
+    return resp({ data: [], errors: { code: -53 } });
+  }
   return resp({}, 404);
 });
 const authOf = (ref) => db.peek('payments').find((p) => p.ref === ref).authority;
@@ -76,7 +79,7 @@ const authOf = (ref) => db.peek('payments').find((p) => p.ref === ref).authority
   const A = await sessions.create('u_a'); const B = await sessions.create('u_b'); const C = await sessions.create('u_c'); const O = await sessions.create('u_owner'); const AD = await sessions.create('u_admin');
   const qt = (who, body) => call('POST', '/api/checkout/quote', { shippingMethod: 'std', ...body }, who);
   const items = (id, quantity = 1) => [{ productId: id, quantity }];
-  const mkGw = async (extra = {}) => (await call('POST', '/api/admin/gateways', { provider: 'zarinpal', displayName: 'زرین‌پال', mode: 'sandbox', feeEnabled: true, feePercent: 0, credentials: { merchantId: MERCHANT }, ...extra }, O));
+  const mkGw = async (extra = {}) => (await call('POST', '/api/admin/gateways', { provider: 'zarinpal', displayName: 'زرین‌پال', mode: 'production', feeEnabled: true, feePercent: 0, credentials: { merchantId: MERCHANT }, ...extra }, O));
   const setFee = (id, pct, enabled = true) => call('PATCH', '/api/admin/gateways/' + id, { feePercent: pct, feeEnabled: enabled }, O);
 
   console.log('— Unit: ارز، کارمزد، رمزنگاری —');
@@ -108,19 +111,19 @@ const authOf = (ref) => db.peek('payments').find((p) => p.ref === ref).authority
     assert(!JSON.stringify(db.peek('audit_log')).includes(MERCHANT)); assert(db.peek('audit_log').some((e) => e.action === 'gateway.create'));
     assert(!(await call('GET', '/api/admin/gateways', undefined, O)).raw.includes(MERCHANT));
   });
-  await t('اعتبارسنجی: مرچنت نامعتبر، کارمزد منفی/بیش از سقف/سه رقم اعشار، حالت نامعتبر', async () => {
+  await t('اعتبارسنجی: مرچنت نامعتبر، کارمزد منفی/بیش از سقف/سه رقم اعشار، حالت نامعتبر یا sandbox', async () => {
     assert.strictEqual((await mkGw({ credentials: { merchantId: 'short' } })).status, 400);
     for (const fee of [-1, 51, 2.555, 'abc', 1000]) assert.strictEqual((await mkGw({ feePercent: fee })).status, 400, 'fee ' + fee);
-    assert.strictEqual((await mkGw({ mode: 'live' })).status, 400); assert.strictEqual((await mkGw({ displayName: 'x' })).status, 400); assert.strictEqual((await mkGw({ provider: 'nope' })).status, 400);
+    assert.strictEqual((await mkGw({ mode: 'live' })).status, 400); assert.strictEqual((await mkGw({ mode: 'sandbox' })).status, 400); assert.strictEqual((await mkGw({ displayName: 'x' })).status, 400); assert.strictEqual((await mkGw({ provider: 'nope' })).status, 400);
   });
   await t('بدون کلید رمزنگاری سرور، ذخیره اعتبارنامه رد می‌شود (۵۰۳) و چیزی ذخیره نمی‌شود', async () => {
     const k = cfg.GATEWAY_ENCRYPTION_KEY; const n = db.peek('gateways').length; cfg.GATEWAY_ENCRYPTION_KEY = ''; const r = await mkGw(); cfg.GATEWAY_ENCRYPTION_KEY = k; assert.strictEqual(r.status, 503); assert.strictEqual(db.peek('gateways').length, n);
   });
   let snapId; let incompleteId;
   await t('ارائه‌دهنده بدون آداپتور = «پشتیبانی‌نشده»؛ پیکربندی ناقص = «نیازمند پیکربندی»؛ هر دو غیرقابل فعال‌سازی', async () => {
-    const s = await call('POST', '/api/admin/gateways', { provider: 'snapp_pay', displayName: 'اسنپ‌پی', mode: 'sandbox', feeEnabled: true, feePercent: 9 }, O); snapId = s.json.data.gateway.id; assert.strictEqual(s.json.data.gateway.status, 'unsupported');
+    const s = await call('POST', '/api/admin/gateways', { provider: 'snapp_pay', displayName: 'اسنپ‌پی', mode: 'production', feeEnabled: true, feePercent: 9 }, O); snapId = s.json.data.gateway.id; assert.strictEqual(s.json.data.gateway.status, 'unsupported');
     assert.strictEqual((await call('POST', `/api/admin/gateways/${snapId}/activate`, {}, O)).status, 409);
-    const i = await call('POST', '/api/admin/gateways', { provider: 'zarinpal', displayName: 'ناقص', mode: 'sandbox', feeEnabled: false, feePercent: 0 }, O); incompleteId = i.json.data.gateway.id; assert.strictEqual(i.json.data.gateway.status, 'needs_configuration');
+    const i = await call('POST', '/api/admin/gateways', { provider: 'zarinpal', displayName: 'ناقص', mode: 'production', feeEnabled: false, feePercent: 0 }, O); incompleteId = i.json.data.gateway.id; assert.strictEqual(i.json.data.gateway.status, 'needs_configuration');
     assert.strictEqual((await call('POST', `/api/admin/gateways/${incompleteId}/activate`, {}, O)).status, 409);
     const pub = (await call('GET', '/api/checkout/gateways')).json.data.items; assert.strictEqual(pub.length, 0);
   });
@@ -188,12 +191,12 @@ const authOf = (ref) => db.peek('payments').find((p) => p.ref === ref).authority
   console.log('— Integration: چرخه پرداخت با Zarinpal (mock) —');
   const checkoutBody = (who, phone, prodId, extra = {}) => ({ items: items(prodId), shippingMethod: 'std', paymentMethod: 'gateway', gatewayId: gwId, acceptTerms: true, address: addr(phone), ...extra });
   let okOrder; let okPay;
-  await t('درخواست پرداخت: مبلغ به «ریال» ×۱۰ (۱٬۰۹۰٬۰۰۰ تومان → ۱۰٬۹۰۰٬۰۰۰ ریال)، redirect به StartPay سندباکس، سفارش «در انتظار پرداخت»', async () => {
+  await t('درخواست پرداخت: مبلغ به «ریال» ×۱۰ (۱٬۰۹۰٬۰۰۰ تومان → ۱۰٬۹۰۰٬۰۰۰ ریال)، redirect به StartPay واقعی (payment.zarinpal.com)، سفارش «در انتظار پرداخت»', async () => {
     const stock0 = prod('p1m').stock; const n0 = zp.calls.length;
     const r = await call('POST', '/api/orders', checkoutBody(A, '09121110001', 'p1m', { requestId: 'gw-order-0001' }), A); assert.strictEqual(r.status, 201, r.raw);
     okOrder = r.json.data.order; okPay = db.peek('payments').find((p) => p.orderId === okOrder.id);
-    const req = zp.calls.slice(n0).find((c) => c.path.endsWith('/request.json')); assert.strictEqual(req.body.amount, 10900000); assert.strictEqual(req.body.merchant_id, MERCHANT); assert(req.url.startsWith('https://sandbox.zarinpal.com/')); assert.strictEqual(req.body.callback_url, 'http://localhost:3000/api/payments/callback/' + okPay.ref);
-    assert(r.json.data.payment.redirectUrl.startsWith('https://sandbox.zarinpal.com/pg/StartPay/A')); assert.strictEqual(okOrder.paymentStatus, 'pending'); assert.strictEqual(okOrder.gatewayFee, 90000); assert.strictEqual(okOrder.payableTotal, 1090000); assert.strictEqual(okOrder.total, 1000000);
+    const req = zp.calls.slice(n0).find((c) => c.path.endsWith('/request.json')); assert.strictEqual(req.body.amount, 10900000); assert.strictEqual(req.body.merchant_id, MERCHANT); assert(req.url.startsWith('https://payment.zarinpal.com/')); assert.strictEqual(req.body.callback_url, 'http://localhost:3000/api/payments/callback/' + okPay.ref);
+    assert(r.json.data.payment.redirectUrl.startsWith('https://payment.zarinpal.com/pg/StartPay/A')); assert.strictEqual(okOrder.paymentStatus, 'pending'); assert.strictEqual(okOrder.gatewayFee, 90000); assert.strictEqual(okOrder.payableTotal, 1090000); assert.strictEqual(okOrder.total, 1000000);
     assert.strictEqual(okPay.status, 'redirected'); assert.strictEqual(prod('p1m').stock, stock0 - 1); assert(!order(okOrder.id).payments); assert.strictEqual(wal('u_a').balance, 2000000);
   });
   await t('snapshot سفارش: درگاه، نام، کارمزد، مبالغ — و تغییر بعدی کارمزد/نام فاکتور را عوض نمی‌کند', async () => {
@@ -285,6 +288,22 @@ const authOf = (ref) => db.peek('payments').find((p) => p.ref === ref).authority
     assert(rs.every((r) => r.status === 201)); const holds = db.peek('wallet_ledger').filter((e) => e.userId === 'u_c' && e.type === 'checkout_hold');
     assert.strictEqual(holds.length, 1); assert.strictEqual(holds[0].heldDelta, 400000); assert(wal('u_c').balance >= 0 && wal('u_c').held === 400000); assert(reconcileOk());
   });
+  await t('آداپتور zarinpal-node-sdk: inquiry (inquirePayment)، parseCallback و خطای اعتبارسنجی شناسه نامعتبر', async () => {
+    const auth = 'A' + '1'.repeat(35);
+    zp.inquiry = { status: 'PAID', ref_id: 9001234 };
+    const inq = await zarinpal.inquirePayment({ credentials: { merchantId: MERCHANT }, authority: auth });
+    assert.strictEqual(inq.status, 'verified'); assert.strictEqual(inq.refId, '9001234');
+    zp.inquiry = { status: 'FAILED' };
+    const inq2 = await zarinpal.inquirePayment({ credentials: { merchantId: MERCHANT }, authority: auth });
+    assert.strictEqual(inq2.status, 'failed');
+    zp.inquiry = null;
+    const p1 = zarinpal.parseCallback({ query: { Authority: auth, Status: 'OK' } });
+    assert.deepStrictEqual(p1, { authority: auth, ok: true });
+    const p2 = zarinpal.parseCallback({ authority: auth, status: 'NOK' });
+    assert.deepStrictEqual(p2, { authority: auth, ok: false });
+    const badVer = await zarinpal.verifyPayment({ credentials: { merchantId: MERCHANT }, authority: 'BAD', amountToman: 1000 });
+    assert.strictEqual(badVer.status, 'failed'); assert.strictEqual(badVer.code, 'INVALID_AUTHORITY');
+  });
   let topRef;
   await t('شارژ: پیش‌نمایش X + کارمزد ۹٪؛ مبالغ نامعتبر رد؛ موجودی قبل از تأیید تغییر نمی‌کند', async () => {
     const q = await call('POST', '/api/wallet/topup/quote', { amount: 1000000, gatewayId: gwId }, A); assert.deepStrictEqual([q.json.data.feeAmount, q.json.data.payable], [90000, 1090000]);
@@ -373,6 +392,13 @@ const authOf = (ref) => db.peek('payments').find((p) => p.ref === ref).authority
   });
   await t('محصول با کمیسیون ۰٪ و سفارش dev_simulated (رفتار قبلی) دست‌نخورده کار می‌کند', async () => {
     const r = await call('POST', '/api/orders', { items: items('p500k'), shippingMethod: 'std', paymentMethod: 'dev_simulated', acceptTerms: true, address: addr('09121110001'), requestId: 'dev-sim-0001' }, A); assert.strictEqual(r.status, 201, r.raw); assert.strictEqual(r.json.data.order.total, 500000); assert.strictEqual(r.json.data.order.paymentStatus, 'unpaid'); assert.strictEqual(r.json.data.order.gatewayFee, 0);
+  });
+  await t('پاکسازی/ارتقای خودکار درگاه قدیمی sandbox به production در bootstrap', async () => {
+    await db.transaction(['gateways'], (d) => { const g = d.gateways.find((x) => !x.archived && x.provider === 'zarinpal'); if (g) g.mode = 'sandbox'; });
+    process.env.ZARINPAL_MERCHANT_ID = MERCHANT;
+    await require('../src/bootstrap').autoSetupGateway({ log() {}, warn() {}, error() {} });
+    delete process.env.ZARINPAL_MERCHANT_ID;
+    assert(db.peek('gateways').filter((x) => !x.archived).every((x) => x.mode === 'production'));
   });
   await t('در پایان: هیچ کیف پولی منفی نیست، دفتر کل می‌خواند، authority یکتاست و هیچ راز خامی در داده‌ها/لاگ ممانعت‌شده نیست', async () => {
     assert(db.peek('wallets').every((w) => w.balance >= 0 && w.held >= 0)); assert(reconcileOk());

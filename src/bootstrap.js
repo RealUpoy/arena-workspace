@@ -3,8 +3,8 @@
   راه‌اندازی خودکار «بار اول» برای هاست‌های ابری که ترمینال تعاملی ندارند.
   اگر OWNER_INITIAL_PASSWORD تنظیم شده باشد و حساب owner هنوز وجود نداشته باشد، همان کاری را می‌کند که «npm run setup» می‌کند:
   حساب owner (owner@example.local) + داده نمونه (مگر SEED_SAMPLE_DATA=false).
-  اگر ZARINPAL_MERCHANT_ID تنظیم شده باشد و درگاه فعالی برای زرین‌پال نباشد، یک بار به صورت رمزنگاری‌شده ساخته و فعال می‌شود.
-  - اگر owner یا درگاه از قبل وجود داشته باشد، هرگز بازنویسی نمی‌شود.
+  اگر درگاه قبلی به اشتباه روی حالت sandbox بوده باشد، خودکار به production ارتقا می‌یابد.
+  اگر ZARINPAL_MERCHANT_ID تنظیم شده باشد، درگاه واقعی (production) زرین‌پال را به صورت رمزنگاری‌شده ساخته/همگام و فعال می‌کند.
   - رمز و مرچنت هرگز چاپ یا لاگ نمی‌شوند؛ فقط هش bcrypt / مقدار رمزنگاری‌شده AES-GCM ذخیره می‌شود.
 */
 const cfg = require('./config');
@@ -15,15 +15,27 @@ const { checkOwnerPassword } = require('./prompt');
 const { rid, nowIso } = require('./util');
 const gateways = require('./services/gateways');
 
+async function upgradeLegacySandboxGateways(log) {
+  const legacy = db.peek('gateways').filter((g) => !g.archived && g.mode !== 'production');
+  if (!legacy.length) return 0;
+  await db.transaction(['gateways'], (d) => {
+    const t = nowIso();
+    for (const g of d.gateways) {
+      if (!g.archived && g.mode !== 'production') {
+        g.mode = 'production';
+        g.updatedAt = t;
+      }
+    }
+  });
+  log.log(`✔ ${legacy.length} درگاه قدیمی از حالت sandbox به حالت واقعی (production) تغییر یافت.`);
+  return legacy.length;
+}
+
 async function autoSetupGateway(log) {
   log = log || console;
+  await upgradeLegacySandboxGateways(log);
   const merchantId = String(process.env.ZARINPAL_MERCHANT_ID || '').trim();
   if (!merchantId) return { created: false, reason: 'no-merchant-id' };
-  const exists = db.peek('gateways').some((g) => !g.archived && g.provider === 'zarinpal');
-  if (exists) {
-    log.warn('⚠ ZARINPAL_MERCHANT_ID هنوز تنظیم است. درگاه زرین‌پال از قبل ساخته شده؛ پس از اطمینان می‌توانید آن را از .env/تنظیمات هاست پاک کنید.');
-    return { created: false, reason: 'exists' };
-  }
   if (!cfg.GATEWAY_ENCRYPTION_KEY || cfg.GATEWAY_ENCRYPTION_KEY.length < 32) {
     log.warn('⚠ ساخت خودکار درگاه زرین‌پال انجام نشد: GATEWAY_ENCRYPTION_KEY تنظیم نیست یا کوتاه است (حداقل ۳۲ کاراکتر).');
     return { created: false, reason: 'no-encryption-key' };
@@ -32,7 +44,30 @@ async function autoSetupGateway(log) {
     log.warn('⚠ ساخت خودکار درگاه زرین‌پال انجام نشد: قالب ZARINPAL_MERCHANT_ID (UUID) نامعتبر است.');
     return { created: false, reason: 'invalid-merchant-id' };
   }
-  const mode = process.env.ZARINPAL_MODE === 'sandbox' ? 'sandbox' : 'production';
+  const existing = db.peek('gateways').find((g) => !g.archived && g.provider === 'zarinpal');
+  if (existing) {
+    let currentMerchant = '';
+    try { currentMerchant = gateways.runtime(existing.id).credentials.merchantId || ''; } catch { currentMerchant = ''; }
+    const needsCred = currentMerchant.toLowerCase() !== merchantId.toLowerCase();
+    const needsActivate = !existing.active;
+    if (needsCred || existing.mode !== 'production') {
+      try {
+        await gateways.update(existing.id, { mode: 'production', ...(needsCred ? { credentials: { merchantId } } : {}) }, null);
+        log.log('✔ پیکربندی درگاه واقعی (production) زرین‌پال همگام‌سازی شد.');
+      } catch (e) {
+        log.warn('⚠ به‌روزرسانی خودکار درگاه زرین‌پال انجام نشد: ' + (e && e.message ? e.message : 'خطا'));
+      }
+    }
+    if (needsActivate) {
+      try {
+        await gateways.setActive(existing.id, true, null);
+        log.log('✔ درگاه پرداخت واقعی زرین‌پال فعال شد.');
+      } catch (e) {
+        log.warn('⚠ فعال‌سازی خودکار درگاه زرین‌پال انجام نشد: ' + (e && e.message ? e.message : 'خطا'));
+      }
+    }
+    return { created: false, reason: 'exists', synced: needsCred || needsActivate };
+  }
   const rawName = String(process.env.ZARINPAL_DISPLAY_NAME || 'زرین‌پال').trim().slice(0, 60);
   const displayName = rawName.length >= 2 ? rawName : 'زرین‌پال';
   const feeRaw = Number(process.env.ZARINPAL_FEE_PERCENT);
@@ -44,15 +79,14 @@ async function autoSetupGateway(log) {
       provider: 'zarinpal',
       displayName,
       description: '',
-      mode,
+      mode: 'production',
       sortOrder: 10,
       feeEnabled: feePercent > 0,
       feePercent,
       credentials: { merchantId },
     }, null);
     await gateways.setActive(gw.id, true, null);
-    log.log(`✔ درگاه پرداخت زرین‌پال (${gw.mode === 'sandbox' ? 'sandbox' : 'production'}) ساخته و فعال شد.`);
-    log.warn('⚠ پس از اطمینان می‌توانید ZARINPAL_MERCHANT_ID را از .env پاک کنید؛ مدیریت بعدی از پنل ادمین انجام می‌شود.');
+    log.log('✔ درگاه پرداخت زرین‌پال (production) ساخته و فعال شد.');
     return { created: true, id: gw.id };
   } catch (e) {
     log.warn('⚠ ساخت خودکار درگاه زرین‌پال ناموفق بود: ' + (e && e.message ? e.message : 'خطای نامشخص'));

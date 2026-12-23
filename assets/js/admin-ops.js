@@ -13,7 +13,7 @@
       var pays = r[0]; var refs = r[1];
       out.replaceChildren(h('h3', null, 'پرداخت‌های درگاه'), h('div', { class: 'tbl-toolbar' }, sel),
         pays.items.length ? A.table([
-          { label: 'کد', cls: 'ltr', render: function (p) { return p.ref; } }, { label: 'نوع', render: function (p) { return p.purpose === 'topup' ? 'شارژ' : 'سفارش ' + (p.orderId || ''); } }, { label: 'درگاه', render: function (p) { return p.gateway + (p.mode === 'sandbox' ? ' (آزمایشی)' : ''); } },
+          { label: 'کد', cls: 'ltr', render: function (p) { return p.ref; } }, { label: 'نوع', render: function (p) { return p.purpose === 'topup' ? 'شارژ' : 'سفارش ' + (p.orderId || ''); } }, { label: 'درگاه', render: function (p) { return p.gateway; } },
           { label: 'مبلغ درگاه', cls: 'num', render: function (p) { return S.fmt.price(p.externalTotal); } }, { label: 'کارمزد', cls: 'num', render: function (p) { return p.feeAmount ? S.fmt.price(p.feeAmount) + ' (' + S.fmt.percent(p.feePercent) + ')' : '—'; } },
           { label: 'وضعیت', render: function (p) { return PAY_ST[p.status] || p.status; } }, { label: 'شناسه بانک', cls: 'ltr', render: function (p) { return p.refId || '—'; } },
           { label: 'زمان', cls: 'num', render: function (p) { return S.fmt.date(p.createdAt, true); } },

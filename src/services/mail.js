@@ -1,32 +1,48 @@
 'use strict';
 /*
-  سرویس ایمیل (SMTP با STARTTLS روی پورت 587). اعتبارنامه‌ها فقط از env. nodemailer به‌صورت lazy بارگذاری می‌شود
-  (در محیط بدون اینترنت نصب نشده بود؛ `npm install` لازم است).
+  سرویس ایمیل (SMTP با STARTTLS روی پورت 587 یا SSL روی پورت 465). اعتبارنامه‌ها فقط از env.
 */
 const cfg = require('../config');
 
 class MailError extends Error { constructor(code, message) { super(message); this.code = code; } }
-let transport = null; let override = null;
-const setTransport = (t) => { override = t; transport = null; };
-const isConfigured = () => Boolean(override || transport || (cfg.SMTP && cfg.SMTP.password));
+let transport = null; let transportKey = ''; let override = null;
+const setTransport = (t) => { override = t; transport = null; transportKey = ''; };
+
+const isConfigured = () => {
+  if (override || transport) return true;
+  const c = cfg.SMTP || {};
+  return Boolean(c.host && c.host !== 'smtp.example.com' && c.user && c.password && c.fromEmail);
+};
 
 function getTransport() {
   if (override) return override;
-  if (transport) return transport;
-  const c = cfg.SMTP;
-  if (!c.password) throw new MailError('MAIL_NOT_CONFIGURED', 'SMTP_PASSWORD تنظیم نشده است.');
+  const c = cfg.SMTP || {};
+  if (!c.host || c.host === 'smtp.example.com' || !c.user || !c.password || !c.fromEmail) {
+    throw new MailError('MAIL_NOT_CONFIGURED', 'تنظیمات SMTP (سرور، نام کاربری، رمز عبور یا ایمیل فرستنده) کامل نیست.');
+  }
+  const key = [c.host, c.port, c.secure, c.requireTLS, c.rejectUnauthorized !== false, c.user, c.password].join('|');
+  if (transport && transportKey === key) return transport;
   let nodemailer;
   try { nodemailer = require('nodemailer'); } catch { throw new MailError('MAIL_DEP_MISSING', 'بسته nodemailer نصب نیست (npm install).'); }
   transport = nodemailer.createTransport({
     host: c.host, port: c.port, secure: c.secure, requireTLS: c.requireTLS,
     auth: { user: c.user, pass: c.password },
     connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000,
-    tls: { minVersion: 'TLSv1.2' },
+    tls: { minVersion: 'TLSv1.2', rejectUnauthorized: c.rejectUnauthorized !== false },
   });
+  transportKey = key;
   return transport;
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function brandName() {
+  try {
+    const s = require('../db').peek('settings');
+    if (s && s.storeName) return s.storeName;
+  } catch { /* ignore */ }
+  return (cfg.SMTP && cfg.SMTP.fromName) || 'فروشگاه';
+}
 
 function render({ title, lines = [], highlight, footer }) {
   const body = lines.map((l) => `<p style="margin:0 0 12px;line-height:1.9">${esc(l)}</p>`).join('');
@@ -44,20 +60,29 @@ async function sendMail({ to, subject, title, lines, highlight, footer, text }) 
   const c = cfg.SMTP;
   const html = render({ title: title || subject, lines, highlight, footer });
   const plain = text || [title || subject, ...(lines || []), highlight || ''].filter(Boolean).join('\n');
+  const safeFromName = String(c.fromName || brandName()).replace(/["\r\n]/g, '');
   try {
-    const info = await t.sendMail({ from: `"${c.fromName.replace(/["\r\n]/g, '')}" <${c.fromEmail}>`, to, subject, html, text: plain });
+    const info = await t.sendMail({ from: `"${safeFromName}" <${c.fromEmail}>`, to, subject, html, text: plain });
     if (info && info.rejected && info.rejected.length) throw new MailError('MAIL_REJECTED', 'ایمیل پذیرفته نشد.');
     return { ok: true };
   } catch (e) {
     if (e instanceof MailError) throw e;
+    const safeCode = [e && e.code, e && e.responseCode, e && e.command].filter(Boolean).join(' ');
+    if (safeCode) console.error('[mail] send failed:', safeCode);
     throw new MailError('MAIL_SEND_FAILED', 'ارسال ایمیل ناموفق بود.');
   }
 }
 
-const sendOtpEmail = (to, code, minutes) => sendMail({
-  to, subject: 'کد تأیید ورود', title: 'کد تأیید ورود',
-  lines: [`کد تأیید شما تا ${minutes} دقیقه معتبر است. آن را با هیچ‌کس به اشتراک نگذارید.`], highlight: code,
-});
+const sendOtpEmail = (to, code, minutes) => {
+  const name = brandName();
+  return sendMail({
+    to,
+    subject: `کد تأیید ورود — ${name}`,
+    title: `کد تأیید ورود به ${name}`,
+    lines: [`کد تأیید شما تا ${minutes} دقیقه معتبر است. آن را با هیچ‌کس به اشتراک نگذارید.`],
+    highlight: code,
+  });
+};
 
 async function verifyConnection() { const t = getTransport(); if (t.verify) await t.verify(); return true; }
 

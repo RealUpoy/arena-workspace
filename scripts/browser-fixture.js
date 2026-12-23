@@ -12,7 +12,7 @@ mail.setTransport({ sendMail: async (m) => { const c = />(\d{6})</.exec(m.html |
 let seq = 0; const amounts = {}; const verified = {};
 zarinpal.setFetch(async (url, opts) => {
   const body = JSON.parse(opts.body); const resp = (json) => ({ status: 200, json: async () => json });
-  if (url.endsWith('/request.json')) { const a = 'B' + String(++seq).padStart(35, '0'); amounts[a] = body.amount; return resp({ data: { code: 100, authority: a }, errors: [] }); }
+  if (url.endsWith('/request.json')) { const a = 'A' + String(++seq).padStart(35, '0'); amounts[a] = body.amount; return resp({ data: { code: 100, authority: a }, errors: [] }); }
   if (url.endsWith('/verify.json')) { const a = body.authority; if (amounts[a] !== body.amount) return resp({ data: [], errors: { code: -50 } }); verified[a] = verified[a] || 8000000 + seq; return resp({ data: { code: 100, ref_id: verified[a], card_pan: '603799******1111' }, errors: [] }); }
   return { status: 404, json: async () => ({}) };
 });
@@ -43,8 +43,8 @@ zarinpal.setFetch(async (url, opts) => {
   } catch (e) { console.warn('sharp unavailable in fixture:', e.message); }
   // دو درگاه: زرین‌پال (۹٪) و یک درگاه دوم (۲٫۵٪)
   const gw = require('../src/services/gateways');
-  const a = await gw.create({ provider: 'zarinpal', displayName: 'پرداخت با زرین‌پال', mode: 'sandbox', feeEnabled: true, feePercent: 9, credentials: { merchantId: '11111111-2222-3333-4444-555555555555' }, sortOrder: 1 }, 'u_owner'); await gw.setActive(a.id, true, 'u_owner');
-  const b = await gw.create({ provider: 'zarinpal', displayName: 'زرین‌پال (حساب دوم)', mode: 'sandbox', feeEnabled: true, feePercent: 2.5, credentials: { merchantId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }, sortOrder: 2 }, 'u_owner'); await gw.setActive(b.id, true, 'u_owner');
+  const a = await gw.create({ provider: 'zarinpal', displayName: 'پرداخت با زرین‌پال', mode: 'production', feeEnabled: true, feePercent: 9, credentials: { merchantId: '11111111-2222-3333-4444-555555555555' }, sortOrder: 1 }, 'u_owner'); await gw.setActive(a.id, true, 'u_owner');
+  const b = await gw.create({ provider: 'zarinpal', displayName: 'زرین‌پال (حساب دوم)', mode: 'production', feeEnabled: true, feePercent: 2.5, credentials: { merchantId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' }, sortOrder: 2 }, 'u_owner'); await gw.setActive(b.id, true, 'u_owner');
   await require('../src/services/coupons').create({ code: 'BROWSER10', percent: 10, active: true }, 'u_owner');
   const cust = await sessions.create('u_cust'); const owner = await sessions.create('u_owner');
   await db.transaction(['products'], (d) => { d.products.push({ ...JSON.parse(JSON.stringify(d.products[0])), id: 'p_cheap', slug: 'p-cheap', name: 'محصول ارزان تست', price: 50000, discountPercent: 0, stock: 40, active: true, commissionBps: 0 }); });

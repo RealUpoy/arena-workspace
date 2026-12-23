@@ -65,7 +65,7 @@
     var prev = selectedPaymentValue();
     var options = [];
     gateways.forEach(function (g) {
-      options.push({ value: 'gateway:' + g.id, title: g.displayName, sub: (g.description || (g.kind === 'bnpl' ? 'پرداخت اقساطی' : 'پرداخت اینترنتی امن')) + (g.mode === 'sandbox' ? ' — حالت آزمایشی' : ''), fee: g.feeEnabled ? g.feePercent : 0, bnpl: g.kind === 'bnpl' });
+      options.push({ value: 'gateway:' + g.id, title: g.displayName, sub: (g.description || (g.kind === 'bnpl' ? 'پرداخت اقساطی' : 'پرداخت اینترنتی امن')), fee: g.feeEnabled ? g.feePercent : 0, bnpl: g.kind === 'bnpl' });
     });
     (settings.paymentMethods || []).filter(function (m) { return m.enabled; }).forEach(function (m) {
       options.push({ value: m.id, title: m.name, sub: m.id === 'wallet' ? (walletBalance > 0 ? 'موجودی شما: ' + S.fmt.price(walletBalance) : 'موجودی فعلی: ' + S.fmt.price(0)) : (m.reason || '') });

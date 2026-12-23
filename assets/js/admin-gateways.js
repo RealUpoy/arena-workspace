@@ -15,7 +15,7 @@
         var add = h('button', { class: 'btn btn-primary', type: 'button', onclick: function () { form(null, data.providers); } }, S.icon('plus'), ' افزودن درگاه');
         var table = data.items.length ? A.table([
           { label: 'ترتیب', cls: 'num', render: function (g) { return S.fmt.num(g.sortOrder); } },
-          { label: 'درگاه', render: function (g) { return h('div', null, h('b', null, g.displayName), h('p', { class: 'small muted' }, g.providerName + ' — ' + (g.mode === 'sandbox' ? 'آزمایشی (sandbox)' : 'واقعی (production)'))); } },
+          { label: 'درگاه', render: function (g) { return h('div', null, h('b', null, g.displayName), h('p', { class: 'small muted' }, g.providerName + ' — واقعی (production)')); } },
           { label: 'کارمزد', cls: 'num', render: function (g) { return g.feeEnabled ? S.fmt.percent(g.feePercent) : 'غیرفعال'; } },
           { label: 'وضعیت', render: function (g) { var s = STATUS[g.status] || [g.status, 'badge-muted']; return h('div', null, h('span', { class: 'badge ' + s[1] }, s[0]), g.missing.length ? h('p', { class: 'small muted' }, 'ناقص: ' + g.missing.join('، ')) : null); } },
           { label: 'عملیات', render: function (g) {
@@ -55,7 +55,8 @@
       if (edit) provSel.input.disabled = true;
       var name = A.field({ label: 'نام نمایشی در checkout', name: 'displayName', value: g ? g.displayName : '', attrs: { maxlength: '60' } });
       var desc = A.field({ label: 'توضیح کوتاه (اختیاری)', name: 'description', value: g ? g.description : '', attrs: { maxlength: '200' } });
-      var mode = A.field({ label: 'حالت', name: 'mode', options: [{ value: 'sandbox', label: 'آزمایشی (sandbox)' }, { value: 'production', label: 'واقعی (production)' }], value: g ? g.mode : 'sandbox' });
+      var mode = A.field({ label: 'حالت', name: 'mode', options: [{ value: 'production', label: 'واقعی (production)' }], value: 'production' });
+      mode.input.disabled = true;
       var order = A.field({ label: 'ترتیب نمایش (عدد کمتر = بالاتر)', name: 'sortOrder', value: g ? g.sortOrder : 100, ltr: true, attrs: { inputmode: 'numeric' } });
       var feeOn = h('input', { type: 'checkbox', id: 'gw-fee-on', checked: g ? g.feeEnabled : false });
       var fee = A.field({ label: 'درصد کارمزد درگاه (اعشار مجاز، مثلاً ۲٫۵؛ حداکثر ۵۰)', name: 'feePercent', value: g ? g.feePercent : 0, ltr: true, attrs: { inputmode: 'decimal', maxlength: '5' } });

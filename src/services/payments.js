@@ -31,7 +31,7 @@ const pushError = (p, code, message) => { p.errors = [...(p.errors || []), { at:
 function buildRecord({ purpose, userId, orderId = null, gateway, amounts, requestId = '' }) {
   const t = nowIso();
   return {
-    id: rid('py'), ref: newRef(), purpose, userId, orderId, gatewayId: gateway.id, provider: gateway.provider, mode: gateway.mode,
+    id: rid('py'), ref: newRef(), purpose, userId, orderId, gatewayId: gateway.id, provider: gateway.provider, mode: 'production',
     gatewaySnapshot: { id: gateway.id, provider: gateway.provider, displayName: gateway.displayName, feeBps: amounts.feeBps },
     amounts, status: 'created', authority: undefined, refId: '', cardPan: '', errors: [], createdAt: t, updatedAt: t,
     expiresAt: new Date(Date.now() + cfg.PAYMENT_EXPIRY_MINUTES * 60e3).toISOString(), ...(requestId ? { requestId } : {}),
@@ -45,10 +45,12 @@ async function startRedirect(paymentId) {
   let rt; let user;
   try {
     rt = gw.runtime(p.gatewayId);
+    const cb = callbackUrl(p.ref);
+    if (!/^https?:\/\/.+/.test(cb)) throw new rt.adapter.GatewayError('GW_CONFIG', 'آدرس عمومی سایت (PUBLIC_URL) تنظیم نشده است.', '');
     const u = db.peek('users').find((x) => x.id === p.userId);
     const ord = p.orderId ? db.peek('orders').find((x) => x.id === p.orderId) : null;
     user = { mobile: (u && (u.phone || u.contactPhone)) || (ord && ord.shippingAddress && ord.shippingAddress.phone) || '', email: u && u.email };
-    const r = await rt.adapter.createPayment({ credentials: rt.credentials, mode: p.mode, amountToman: p.amounts.externalTotal, callbackUrl: callbackUrl(p.ref), description: p.purpose === 'topup' ? 'شارژ کیف پول' : 'پرداخت سفارش ' + p.orderId, user });
+    const r = await rt.adapter.createPayment({ credentials: rt.credentials, mode: 'production', amountToman: p.amounts.externalTotal, callbackUrl: cb, description: p.purpose === 'topup' ? 'شارژ کیف پول' : 'پرداخت سفارش ' + p.orderId, user });
     await db.transaction(['payments'], (d) => { const x = d.payments.find((y) => y.id === p.id); x.authority = r.authority; x.redirectUrl = r.redirectUrl; x.status = 'redirected'; x.updatedAt = nowIso(); });
     return { redirectUrl: r.redirectUrl };
   } catch (e) {

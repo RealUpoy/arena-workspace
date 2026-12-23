@@ -1,6 +1,6 @@
 """
-تست مرورگر مرحله ۴ (Chromium headless واقعی + Playwright). درگاه «mock» است: درخواست‌های https://sandbox.zarinpal.com/** در
-مرورگر رهگیری می‌شود و پرداخت واقعی هیچ‌جا انجام نمی‌شود. این تست «سندباکس واقعی زرین‌پال» نیست.
+تست مرورگر مرحله ۴ (Chromium headless واقعی + Playwright). درگاه «mock» است: درخواست‌های https://payment.zarinpal.com/** در
+مرورگر رهگیری می‌شود و پرداخت واقعی هیچ‌جا انجام نمی‌شود.
 اجرا:  node scripts/browser-fixture.js 3555 /tmp/fixture.json &  سپس  python3 scripts/browser-stage4.py /tmp/fixture.json
 """
 import json, re, sys
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     def ctx(token, w=1280, h=900):
         c = b.new_context(viewport={'width': w, 'height': h}, locale='fa-IR')
         c.add_cookies([{'name': cfg['cookieName'], 'value': token, 'domain': '127.0.0.1', 'path': '/'}])
-        c.route('https://sandbox.zarinpal.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<html><body><h1>mock-gateway</h1></body></html>'))
+        c.route('https://payment.zarinpal.com/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<html><body><h1>mock-gateway</h1></body></html>'))
         c.route(re.compile(r'https://(fonts\.googleapis|fonts\.gstatic)\.com/.*'), lambda r: r.abort())
         return c
     def page_of(c):
@@ -63,9 +63,9 @@ with sync_playwright() as p:
     pg.fill('#coupon-input', ''); pg.click('text=اعمال کد'); pg.wait_for_timeout(500)
     # ثبت سفارش → رهگیری انتقال به درگاه mock
     pg.uncheck('#use-wallet'); pg.wait_for_timeout(400); pg.select_option('#f-province', 'تهران'); pg.check('#f-terms')
-    with pg.expect_navigation(url=re.compile(r'https://sandbox\.zarinpal\.com/pg/StartPay/B'), timeout=15000):
+    with pg.expect_navigation(url=re.compile(r'https://payment\.zarinpal\.com/pg/StartPay/A'), timeout=15000):
         pg.click('#co-submit')
-    check('ثبت سفارش ⇒ انتقال به StartPay سندباکس (mock رهگیری‌شده)', 'StartPay/B' in pg.url, pg.url)
+    check('ثبت سفارش ⇒ انتقال به StartPay واقعی (mock رهگیری‌شده)', 'StartPay/A' in pg.url, pg.url)
     # شبیه‌سازی بازگشت از درگاه: callback (باید در سرور verify شود)
     import urllib.request
     auth = pg.url.rsplit('/', 1)[1]
@@ -100,7 +100,7 @@ with sync_playwright() as p:
     # ---------------- پنل مالک: مدیریت درگاه‌ها ----------------
     own = ctx(cfg['owner']); ap = page_of(own)
     ap.goto(BASE + '/admin.html?tab=gateways'); ap.wait_for_selector('table', timeout=10000)
-    t = ap.inner_text('table'); check('فهرست درگاه‌ها: نام، حالت sandbox، کارمزد ۹٪ و وضعیت فعال', 'پرداخت با زرین‌پال' in t and 'sandbox' in t and ('۹٪' in t or '9%' in digits(t)) and 'فعال' in t)
+    t = ap.inner_text('table'); check('فهرست درگاه‌ها: نام، حالت production، کارمزد ۹٪ و وضعیت فعال', 'پرداخت با زرین‌پال' in t and 'production' in t and ('۹٪' in t or '9%' in digits(t)) and 'فعال' in t)
     check('در پنل هیچ مرچنت‌کد خامی دیده نمی‌شود', '11111111-2222' not in ap.content())
     ap.click('text=افزودن درگاه'); ap.wait_for_selector('dialog[open] select'); ap.select_option('dialog[open] select[name="provider"]', 'snapp_pay')
     ap.wait_for_selector('dialog[open] .alert-warning'); check('انتخاب ارائه‌دهنده بدون آداپتور ⇒ هشدار «پیاده‌سازی نشده» و بدون فیلد اعتبارنامه', 'پیاده‌سازی نشده' in ap.inner_text('dialog[open]') and ap.query_selector('dialog[open] input[name^="cred."]') is None)

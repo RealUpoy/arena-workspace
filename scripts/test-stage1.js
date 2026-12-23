@@ -228,7 +228,15 @@ async function login(identifier, jar = {}) {
   await t('CSRF: درخواست با نشست ولی بدون توکن رد می‌شود', async () => {
     const jar = { cookie: jarO.cookie }; assert.strictEqual((await call('POST', '/api/admin/users/' + phoneUser.id + '/revoke-sessions', {}, jar)).status, 403);
   });
-  await t('سرویس ایمیل: خطای SMTP جزئیات/اعتبارنامه را فاش نمی‌کند', async () => {
+  await t('سرویس ایمیل: خطای SMTP جزئیات/اعتبارنامه را فاش نمی‌کند و isConfigured تنظیم ناقص را تشخیص می‌دهد', async () => {
+    const cfg = require('../src/config');
+    mail.setTransport(null);
+    const prev = { ...cfg.SMTP };
+    cfg.SMTP.host = 'smtp.example.com'; cfg.SMTP.user = 'u'; cfg.SMTP.password = 'p'; cfg.SMTP.fromEmail = 'u@x.com';
+    assert.strictEqual(mail.isConfigured(), false);
+    cfg.SMTP.host = 'mail.example.org';
+    assert.strictEqual(mail.isConfigured(), true);
+    Object.assign(cfg.SMTP, prev);
     mail.setTransport({ sendMail: async () => { throw new Error('535 auth failed user=info@example.com pass=SECRET123'); } });
     let err; try { await mail.sendMail({ to: 'a@b.co', subject: 's', lines: ['x'] }); } catch (e) { err = e; }
     assert(err && !/SECRET123|535/.test(err.message) && err.code === 'MAIL_SEND_FAILED');

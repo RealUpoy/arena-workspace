@@ -13,6 +13,7 @@ Secrets live ONLY in the hosting environment (never in the repo/ZIP). `npm run c
 | MELIPAYAMAK_OTP_URL, MELIPAYAMAK_API_TOKEN | for SMS | Melipayamak OTP adapter (not verified against the real service) |
 | SMTP_HOST=smtp.example.com, SMTP_PORT=587, SMTP_SECURE=false, SMTP_REQUIRE_TLS=true, SMTP_USER=info@example.com, SMTP_PASSWORD, SMTP_FROM_EMAIL, SMTP_FROM_NAME | for email | STARTTLS SMTP |
 | **GATEWAY_ENCRYPTION_KEY** | **yes** | >=32 random chars; encrypts gateway credentials at rest (AES-256-GCM). Back it up safely. |
+| ZARINPAL_MERCHANT_ID | no | Optional 36-char ZarinPal merchant ID; auto-syncs & activates production ZarinPal (`zarinpal-node-sdk`) on startup |
 | PAYMENT_EXPIRY_MINUTES | no (30) | age after which a pending payment is verified/expired by the sweeper |
 | GATEWAY_MAX_FEE_PERCENT | no (50) | upper bound accepted for a gateway fee |
 | WALLET_MIN_WITHDRAWAL, WALLET_MAX_PENDING_WITHDRAWALS | no | wallet withdrawal limits |

@@ -8,8 +8,8 @@
 5. `npm run migrate` (Stage 1 user fields; idempotent). Stage 2-4 collections/fields are created automatically; no other migration is needed.
 6. `npm run check-env`, `npm run mail:test you@example.com`.
 7. `npm run test:all` (uses a temporary database).
-8. `npm start`. Open the admin panel: add the gateway (GATEWAY_CONFIGURATION_FA.md), test, activate.
-9. Run a **sandbox** purchase and a sandbox wallet top-up before using production credentials.
+8. `npm start`. Open the admin panel (or set `ZARINPAL_MERCHANT_ID` in env): configure the production gateway (`GATEWAY_CONFIGURATION_FA.md`), test, activate.
+9. Run a small **production** test purchase (e.g. 1,000 Toman) and verify the callback & `npm run reconcile`.
 10. `npm run reconcile` after the first real payments.
 11. `npm run images:backfill` (server stopped) to build AVIF/WebP variants for existing product images (originals untouched).
 12. Set `PUBLIC_URL`, register `sitemap.xml` in Search Console (docs/SEO_AND_SEARCH_CONSOLE.md).

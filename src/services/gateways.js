@@ -38,7 +38,7 @@ function view(g) {
   const p = registry.get(g.provider);
   return {
     id: g.id, provider: g.provider, providerName: p ? p.name : g.provider, supported: !!(p && p.adapter), kind: p ? p.kind : 'redirect',
-    displayName: g.displayName, description: g.description || '', mode: g.mode, active: g.active, archived: g.archived, sortOrder: g.sortOrder,
+    displayName: g.displayName, description: g.description || '', mode: 'production', active: g.active, archived: g.archived, sortOrder: g.sortOrder,
     feeEnabled: g.feeEnabled, feePercent: g.feeBps / 100, status: status(g), missing: missingFields(g),
     fields: p ? p.fields.map((f) => ({ key: f.key, label: f.label, secret: !!f.secret, required: !!f.required, help: f.help || '', set: f.secret ? !!g.secrets[f.key] : !!(g.settings && g.settings[f.key]), hint: f.secret ? (g.hints && g.hints[f.key]) || '' : '', value: !f.secret && g.settings ? g.settings[f.key] || '' : undefined })) : [],
     createdAt: g.createdAt, updatedAt: g.updatedAt,
@@ -49,7 +49,10 @@ function parseCommon(b, partial) {
   const o = {};
   if (!partial || b.displayName !== undefined) { const n = text(b.displayName); if (n.length < 2 || n.length > 60) throw bad('displayName', 'نام نمایشی باید ۲ تا ۶۰ کاراکتر باشد.'); o.displayName = n; }
   if (!partial || b.description !== undefined) { const d = text(b.description); if (d.length > 200) throw bad('description', 'توضیح حداکثر ۲۰۰ کاراکتر است.'); o.description = d; }
-  if (!partial || b.mode !== undefined) { if (!['sandbox', 'production'].includes(b.mode)) throw bad('mode', 'حالت باید آزمایشی (sandbox) یا واقعی (production) باشد.'); o.mode = b.mode; }
+  if (!partial || b.mode !== undefined) {
+    if (b.mode !== undefined && b.mode !== 'production') throw bad('mode', 'فقط حالت واقعی (production) مجاز است؛ سرویس sandbox حذف شده است.');
+    o.mode = 'production';
+  }
   if (!partial || b.sortOrder !== undefined) { const n = Number(b.sortOrder === undefined ? 100 : b.sortOrder); if (!Number.isInteger(n) || n < 0 || n > 1000) throw bad('sortOrder', 'ترتیب نمایش عدد صحیح ۰ تا ۱۰۰۰ است.'); o.sortOrder = n; }
   if (!partial || b.feeEnabled !== undefined) { if (typeof b.feeEnabled !== 'boolean') throw bad('feeEnabled', 'وضعیت کارمزد نامعتبر است.'); o.feeEnabled = b.feeEnabled; }
   if (!partial || b.feePercent !== undefined) {
@@ -146,7 +149,7 @@ function runtime(gatewayId) {
 function publicList() {
   return db.peek('gateways').filter((g) => status(g) === 'active').sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt)).map((g) => {
     const p = registry.get(g.provider);
-    return { id: g.id, provider: g.provider, displayName: g.displayName, description: g.description || '', kind: p.kind, feePercent: g.feeEnabled ? g.feeBps / 100 : 0, feeEnabled: g.feeEnabled && g.feeBps > 0, mode: g.mode === 'sandbox' ? 'sandbox' : 'production' };
+    return { id: g.id, provider: g.provider, displayName: g.displayName, description: g.description || '', kind: p.kind, feePercent: g.feeEnabled ? g.feeBps / 100 : 0, feeEnabled: g.feeEnabled && g.feeBps > 0, mode: 'production' };
   });
 }
 const effectiveFeeBps = (g) => (g.feeEnabled ? g.feeBps : 0);

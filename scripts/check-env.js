@@ -12,7 +12,7 @@ const groups = [
   ['پایه', [['NODE_ENV', 1], ['PUBLIC_URL', cfg.IS_PROD], ['TRUST_PROXY', 0], ['OWNER_INITIAL_PASSWORD', 0]]],
   ['OTP', [['OTP_HMAC_SECRET', cfg.IS_PROD]]],
   ['پیامک Melipayamak (حالت: ' + cfg.MELIPAYAMAK_MODE + ')', cfg.MELIPAYAMAK_MODE === 'pattern' ? [['MELIPAYAMAK_API_TOKEN', 1], ['MELIPAYAMAK_PATTERN_ID', 1]] : [['MELIPAYAMAK_OTP_URL', 1], ['MELIPAYAMAK_API_TOKEN', 1]]],
-  ['ایمیل SMTP (اختیاری در صورت فعال بودن پیامک)', [['SMTP_PASSWORD', smsReady ? 0 : 1]]],
+  ['ایمیل SMTP (اختیاری در صورت فعال بودن پیامک)', [['SMTP_HOST', 0], ['SMTP_USER', 0], ['SMTP_PASSWORD', smsReady ? 0 : 1], ['SMTP_FROM_EMAIL', 0]]],
   ['درگاه‌های پرداخت (یا از پنل مدیریت یا یک‌بار هنگام راه‌اندازی با ZARINPAL_MERCHANT_ID)', [['GATEWAY_ENCRYPTION_KEY', 1], ['PUBLIC_URL', 1], ['ZARINPAL_MERCHANT_ID', 0]]],
 ];
 let bad = 0;
